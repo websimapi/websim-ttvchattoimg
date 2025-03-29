@@ -1,6 +1,6 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL, SLIDESHOW_FADE_DURATION } from './config.js';
 import { initUserHistory, showUserHistory, hideUserHistory } from './user-history.js';
-import { initTTSManager, assignVoiceToUser, getUserVoice, speakMessage, addVoiceToUserHistory } from './tts-manager.js';
+import { initTTSManager, assignVoiceToUser, getUserVoice, speakMessage, addVoiceToUserHistory, setUserVoice } from './tts-manager.js';
 import { initTTSControls } from './tts-controls.js';
 
 // --- LLM/WebSim Capability Import ---
@@ -43,6 +43,7 @@ let currentSlideIndex = 0;
 
 // Initialize user history and TTS manager with references to our data structures
 initUserHistory(userHistories, galleryImages, {
+  VOICES: VOICES, 
   setUserVoice, 
   speakMessage
 });
