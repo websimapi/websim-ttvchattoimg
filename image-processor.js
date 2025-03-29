@@ -2,25 +2,40 @@ import { MAX_USER_HISTORY } from './config.js';
 
 // Will hold our approved words list from words.json
 let approvedWords = [];
+// Will hold profane words list
+let profaneWords = [];
 
-// Initialize with approved words list
+// Initialize with approved words list and profane words list
 export async function initImageProcessor() {
   try {
-    const response = await fetch('/words.json');
-    if (!response.ok) {
-      throw new Error(`Failed to load words.json: ${response.status}`);
+    // Load approved words
+    const approvedResponse = await fetch('/words.json');
+    if (!approvedResponse.ok) {
+      throw new Error(`Failed to load words.json: ${approvedResponse.status}`);
     }
-    approvedWords = await response.json();
+    approvedWords = await approvedResponse.json();
     console.log(`Loaded ${approvedWords.length} approved words`);
+    
+    // Load profane words
+    const profaneResponse = await fetch('/profane_words.json');
+    if (!profaneResponse.ok) {
+      throw new Error(`Failed to load profane_words.json: ${profaneResponse.status}`);
+    }
+    const profaneData = await profaneResponse.json();
+    profaneWords = profaneData.words || [];
+    console.log(`Loaded ${profaneWords.length} profane words`);
   } catch (error) {
-    console.error('Error loading approved words:', error);
-    approvedWords = []; // Empty array as fallback
+    console.error('Error loading word lists:', error);
+    // Empty arrays as fallback
+    approvedWords = []; 
+    profaneWords = [];
   }
 }
 
-// Process image prompt by filtering out non-approved words
+// Process image prompt by filtering out non-approved words and profane words
 export function filterPrompt(originalPrompt) {
-  if (!approvedWords || approvedWords.length === 0) {
+  if ((!approvedWords || approvedWords.length === 0) && 
+      (!profaneWords || profaneWords.length === 0)) {
     return { 
       filteredPrompt: originalPrompt, 
       omittedWords: [], 
@@ -36,9 +51,19 @@ export function filterPrompt(originalPrompt) {
     // Remove punctuation for checking
     const cleanWord = word.replace(/[^\w\s]/gi, '');
     
-    if (cleanWord && approvedWords.includes(cleanWord.toLowerCase())) {
+    // Skip empty words
+    if (!cleanWord) return;
+    
+    // Check if word is profane
+    if (profaneWords.includes(cleanWord.toLowerCase())) {
+      omittedWords.push(word);
+      return;
+    }
+    
+    // Check if word is in approved list
+    if (approvedWords.includes(cleanWord.toLowerCase())) {
       filteredWords.push(word); // Keep original form with punctuation
-    } else if (cleanWord) {
+    } else {
       omittedWords.push(word);
     }
   });

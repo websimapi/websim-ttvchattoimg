@@ -1,7 +1,6 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL } from './config.js';
 import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
 import { initImageProcessor, filterPrompt, generateImage } from './image-processor.js';
-import { initExport, exportChatHistory, exportGalleryImages } from './export.js';
 
 // Store the TMI client globally
 let client = null;
@@ -25,9 +24,7 @@ const historyModalCloseBtn = document.getElementById('history-modal-close');
 const latestImageDisplay = document.getElementById('latest-image-display');
 // --- UPDATED: References for the image gallery slideshow ---
 const imageGalleryDisplay = document.getElementById('image-gallery-display');
-// Export buttons
-const exportChatBtn = document.getElementById('export-chat-btn');
-const exportImagesBtn = document.getElementById('export-images-btn');
+// -------------------------------------------
 
 // --- Constants ---
 const PLACEHOLDER_LATEST_IMG = '<p>No image generated yet. Use !img &lt;prompt&gt; in chat.</p>';
@@ -37,9 +34,8 @@ const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 let slideshowInterval = null;
 let currentSlideIndex = 0;
 
-// Initialize user history and export modules with references to our data structures
+// Initialize user history module with references to our data structures
 initUserHistory(userHistories, galleryImages);
-initExport(userHistories, galleryImages);
 
 // Initialize image processor
 initImageProcessor();
@@ -142,8 +138,6 @@ function connectToChat() {
     setLoadingState(false);
     connectButtonText.textContent = 'Disconnect';
     channelInput.value = connectedChannel; // Update input to reflect actual channel
-    exportChatBtn.disabled = false;
-    exportImagesBtn.disabled = false;
   });
 
   client.on('disconnected', (reason) => {
@@ -168,9 +162,6 @@ function connectToChat() {
     galleryImages = [];
     updateGalleryDisplay();
 
-    // Disable export buttons when disconnected
-    exportChatBtn.disabled = true;
-    exportImagesBtn.disabled = true;
   });
 
   // --- MODIFIED MESSAGE HANDLER ---
@@ -561,42 +552,6 @@ historyModalOverlay.addEventListener('click', (e) => {
 channelInput.addEventListener('keypress', (e) => {
   if (e.key === 'Enter' && !connectButton.disabled) {
     connectButton.click();
-  }
-});
-
-// Add export button event listeners
-exportChatBtn.addEventListener('click', async () => {
-  try {
-    const userCount = exportChatHistory();
-    addNoticeMessage(`Exported chat history for ${userCount} users`, null, 'info');
-  } catch (error) {
-    console.error('Error exporting chat history:', error);
-    addNoticeMessage(`Failed to export chat history: ${error.message || error}`, null, 'error');
-  }
-});
-
-exportImagesBtn.addEventListener('click', async () => {
-  try {
-    exportChatBtn.disabled = true;
-    exportImagesBtn.disabled = true;
-    addNoticeMessage(`Preparing images for export...`, null, 'info');
-    
-    const imageCount = await exportGalleryImages();
-    
-    if (imageCount > 0) {
-      addNoticeMessage(`Exported ${imageCount} images successfully as PNG files`, null, 'info');
-    } else {
-      addNoticeMessage(`No images to export`, null, 'info');
-    }
-  } catch (error) {
-    console.error('Error exporting images:', error);
-    addNoticeMessage(`Failed to export images: ${error.message || error}`, null, 'error');
-  } finally {
-    // Re-enable buttons
-    if (client && client.readyState() === 'OPEN') {
-      exportChatBtn.disabled = false;
-      exportImagesBtn.disabled = false;
-    }
   }
 });
 
