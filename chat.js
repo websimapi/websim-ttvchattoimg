@@ -584,7 +584,7 @@ exportImagesBtn.addEventListener('click', async () => {
     const imageCount = await exportGalleryImages();
     
     if (imageCount > 0) {
-      addNoticeMessage(`Exported ${imageCount} images successfully`, null, 'info');
+      addNoticeMessage(`Exported ${imageCount} images successfully as PNG files`, null, 'info');
     } else {
       addNoticeMessage(`No images to export`, null, 'info');
     }

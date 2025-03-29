@@ -81,13 +81,16 @@ export async function exportGalleryImages() {
         // Get image as blob
         const blob = await response.blob();
         
+        // Ensure we have PNG format
+        const pngBlob = await convertToPNG(blob);
+        
         // Create sanitized filename with index, username and truncated prompt
         const safePrompt = img.prompt.replace(/[^a-z0-9]/gi, '_').substring(0, 30);
         const safeUsername = img.username.replace(/[^a-z0-9]/gi, '_');
-        const filename = `${index+1}_${safeUsername}_${safePrompt}.${getExtensionFromMimeType(blob.type)}`;
+        const filename = `${index+1}_${safeUsername}_${safePrompt}.png`;
         
         // Add to zip
-        imgFolder.file(filename, blob);
+        imgFolder.file(filename, pngBlob);
         
         return true;
       } catch (error) {
@@ -116,6 +119,40 @@ export async function exportGalleryImages() {
   }
 }
 
+// Helper function to convert any image format to PNG
+async function convertToPNG(blob) {
+  return new Promise((resolve, reject) => {
+    try {
+      // Create image element
+      const img = new Image();
+      img.onload = () => {
+        // Create canvas with the same dimensions
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        
+        // Draw image onto canvas
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        
+        // Convert to PNG blob
+        canvas.toBlob(pngBlob => {
+          resolve(pngBlob);
+        }, 'image/png');
+      };
+      
+      img.onerror = () => {
+        reject(new Error('Failed to load image for PNG conversion'));
+      };
+      
+      // Set source to blob URL
+      img.src = URL.createObjectURL(blob);
+    } catch (error) {
+      reject(error);
+    }
+  });
+}
+
 // Helper function to create and trigger a download
 function createAndTriggerDownload(content, filename, mimeType) {
   const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
@@ -134,14 +171,4 @@ function createAndTriggerDownload(content, filename, mimeType) {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
   }, 100);
-}
-
-// Helper to get file extension from mime type
-function getExtensionFromMimeType(mimeType) {
-  switch(mimeType) {
-    case 'image/png': return 'png';
-    case 'image/jpeg': return 'jpg';
-    case 'image/webp': return 'webp';
-    default: return 'png'; // Default to png
-  }
 }
