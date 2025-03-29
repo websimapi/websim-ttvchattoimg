@@ -177,14 +177,14 @@ h1 {
 
 #image-gallery-display {
     flex-grow: 1; /* Allow it to take space */
-    overflow-y: auto; /* Enable vertical scroll for gallery items */
+    overflow: hidden; /* Hide overflow during transitions */
     background-color: var(--medium-bg);
     border-radius: 4px;
     padding: 10px;
     display: flex;
     flex-direction: column; /* Stack gallery items vertically */
-    gap: 10px; /* Space between gallery items */
     min-height: 50px; /* Small min-height for placeholder */
+    position: relative; /* For absolute positioning of slides */
 }
 
 #image-gallery-display p { /* Style for the placeholder text */
@@ -192,6 +192,47 @@ h1 {
     font-style: italic;
     text-align: center;
     margin: auto 0; /* Center vertically if no images */
+    z-index: 1; /* Ensure placeholder is visible */
+}
+
+/* Slideshow image styles */
+.gallery-slide {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0; /* Start hidden */
+    transition: opacity var(--transition-speed) ease;
+    padding: 10px;
+    box-sizing: border-box;
+}
+
+.gallery-slide.active {
+    opacity: 1; /* Visible slide */
+    z-index: 2; /* Show above other slides */
+}
+
+.gallery-slide .image-wrapper {
+    max-width: 100%;
+    max-height: 100%;
+    margin: auto;
+}
+
+/* Gallery counter */
+#gallery-counter {
+    position: absolute;
+    bottom: 5px;
+    left: 5px;
+    background-color: rgba(0, 0, 0, 0.6);
+    color: var(--text-light);
+    padding: 2px 6px;
+    font-size: 0.75rem;
+    border-radius: 3px;
+    z-index: 3; /* Above slides */
 }
 
 /* Shared Wrapper for Image + Username */

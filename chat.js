@@ -26,13 +26,17 @@ const historyModalTitle = document.getElementById('history-modal-title');
 const historyModalBody = document.getElementById('history-modal-body');
 const historyModalCloseBtn = document.getElementById('history-modal-close');
 const latestImageDisplay = document.getElementById('latest-image-display');
-// --- NEW: Reference for the image gallery ---
+// --- UPDATED: References for the image gallery slideshow ---
 const imageGalleryDisplay = document.getElementById('image-gallery-display');
 // -------------------------------------------
 
 // --- Constants ---
 const PLACEHOLDER_LATEST_IMG = '<p>No image generated yet. Use !img &lt;prompt&gt; in chat.</p>';
 const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
+
+// --- Gallery Slideshow Variables ---
+let slideshowInterval = null;
+let currentSlideIndex = 0;
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {
@@ -143,7 +147,7 @@ function connectToChat() {
 
     // Reset state
     setLoadingState(false);
-    connectButtonText.textContent = 'Connect';
+    connectButtonText.textContent = 'Disconnect';
     client = null; // Ensure client is cleared after disconnect events
     // Clear image displays on disconnect
     latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
@@ -239,6 +243,12 @@ function disconnectFromChat() {
           client = null;
           // Clear image displays on disconnect
           latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+          
+          // Clear gallery and stop slideshow
+          if (slideshowInterval) {
+            clearInterval(slideshowInterval);
+            slideshowInterval = null;
+          }
           galleryImages = [];
           updateGalleryDisplay();
         });
@@ -381,16 +391,71 @@ function updateLatestImage(imageUrl, prompt, username) {
 
 // --- Function to update the image gallery display ---
 function updateGalleryDisplay() {
-  imageGalleryDisplay.innerHTML = ''; // Clear existing gallery items
+  // Clear existing gallery and interval
+  imageGalleryDisplay.innerHTML = '';
+  if (slideshowInterval) {
+    clearInterval(slideshowInterval);
+    slideshowInterval = null;
+  }
 
+  // If no images, show placeholder
   if (galleryImages.length === 0) {
     imageGalleryDisplay.innerHTML = PLACEHOLDER_GALLERY;
-  } else {
-    galleryImages.forEach(imgData => {
-      const imageWrapper = createImageElementWithUsername(imgData.url, imgData.prompt, imgData.username);
-      imageGalleryDisplay.appendChild(imageWrapper);
-    });
+    return;
   }
+
+  // Create counter element
+  const counter = document.createElement('div');
+  counter.id = 'gallery-counter';
+  counter.textContent = `1/${galleryImages.length}`;
+  imageGalleryDisplay.appendChild(counter);
+
+  // Create slides for each image
+  galleryImages.forEach((imgData, index) => {
+    const slide = document.createElement('div');
+    slide.className = 'gallery-slide';
+    if (index === 0) slide.classList.add('active');
+    
+    const imageWrapper = createImageElementWithUsername(imgData.url, imgData.prompt, imgData.username);
+    slide.appendChild(imageWrapper);
+    imageGalleryDisplay.appendChild(slide);
+  });
+
+  // If we have more than one image, start the slideshow
+  if (galleryImages.length > 1) {
+    currentSlideIndex = 0;
+    startSlideshow();
+  }
+}
+
+// --- Function to start the slideshow ---
+function startSlideshow() {
+  // Clear any existing interval
+  if (slideshowInterval) {
+    clearInterval(slideshowInterval);
+  }
+  
+  // Set new interval
+  slideshowInterval = setInterval(() => {
+    // Get all slides
+    const slides = imageGalleryDisplay.querySelectorAll('.gallery-slide');
+    if (slides.length <= 1) return;
+    
+    // Remove active class from current slide
+    slides[currentSlideIndex].classList.remove('active');
+    
+    // Move to next slide (loop back to start if needed)
+    currentSlideIndex = (currentSlideIndex + 1) % slides.length;
+    
+    // Add active class to new current slide
+    slides[currentSlideIndex].classList.add('active');
+    
+    // Update counter
+    const counter = document.getElementById('gallery-counter');
+    if (counter) {
+      counter.textContent = `${currentSlideIndex + 1}/${slides.length}`;
+    }
+  }, 3000);
 }
 
 // Function for notices/feedback
