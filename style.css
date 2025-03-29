@@ -610,38 +610,40 @@ h1 {
    vertical-align: baseline;
 }
 
-/* Download Button Styles */
-#download-container {
+/* Export Controls */
+#export-controls {
   display: flex;
-  justify-content: center;
-  margin-bottom: 10px;
+  gap: 10px;
+  margin-top: 15px;
   flex-shrink: 0;
 }
 
-.download-btn {
-  background-color: var(--twitch-purple);
-  color: white;
-  border: none;
+.export-btn {
+  background-color: var(--medium-bg);
+  color: var(--text-light);
+  border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
   padding: 8px 12px;
   cursor: pointer;
-  font-weight: 500;
+  transition: all var(--transition-speed) ease;
   display: flex;
   align-items: center;
-  gap: 6px;
-  transition: background-color var(--transition-speed);
+  justify-content: center;
+  flex: 1;
+  font-size: 0.9rem;
 }
 
-.download-btn:hover:not(:disabled) {
-  background-color: var(--twitch-purple-light);
+.export-btn:hover:not(:disabled) {
+  background-color: var(--dark-bg);
+  border-color: var(--twitch-purple);
 }
 
-.download-btn:disabled {
-  opacity: 0.6;
+.export-btn:disabled {
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
-.download-icon {
-  font-size: 1.1rem;
-  font-weight: bold;
+.btn-icon {
+  margin-right: 5px;
+  font-size: 1rem;
 }

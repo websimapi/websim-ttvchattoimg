@@ -1,7 +1,7 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL } from './config.js';
 import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
 import { initImageProcessor, filterPrompt, generateImage } from './image-processor.js';
-import { initDownloadButton, updateDownloadButtonState } from './download-handler.js';
+import { initExport, exportChatHistory, exportGalleryImages } from './export.js';
 
 // Store the TMI client globally
 let client = null;
@@ -25,7 +25,9 @@ const historyModalCloseBtn = document.getElementById('history-modal-close');
 const latestImageDisplay = document.getElementById('latest-image-display');
 // --- UPDATED: References for the image gallery slideshow ---
 const imageGalleryDisplay = document.getElementById('image-gallery-display');
-// -------------------------------------------
+// Export buttons
+const exportChatBtn = document.getElementById('export-chat-btn');
+const exportImagesBtn = document.getElementById('export-images-btn');
 
 // --- Constants ---
 const PLACEHOLDER_LATEST_IMG = '<p>No image generated yet. Use !img &lt;prompt&gt; in chat.</p>';
@@ -35,9 +37,9 @@ const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 let slideshowInterval = null;
 let currentSlideIndex = 0;
 
-// Initialize user history module with references to our data structures
+// Initialize user history and export modules with references to our data structures
 initUserHistory(userHistories, galleryImages);
-initDownloadButton(userHistories, galleryImages);
+initExport(userHistories, galleryImages);
 
 // Initialize image processor
 initImageProcessor();
@@ -88,7 +90,6 @@ function connectToChat() {
   // --- Reset image sections on new connection ---
   latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
   galleryImages = [];
-  updateDownloadButtonState([]); // Disable button when starting new connection
   updateGalleryDisplay(); // Clears gallery and shows placeholder
   // --------------------------------------------
   Object.keys(userHistories).forEach(key => delete userHistories[key]); // Clear user histories
@@ -141,6 +142,8 @@ function connectToChat() {
     setLoadingState(false);
     connectButtonText.textContent = 'Disconnect';
     channelInput.value = connectedChannel; // Update input to reflect actual channel
+    exportChatBtn.disabled = false;
+    exportImagesBtn.disabled = false;
   });
 
   client.on('disconnected', (reason) => {
@@ -163,9 +166,11 @@ function connectToChat() {
     // Clear image displays on disconnect
     latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
     galleryImages = [];
-    updateDownloadButtonState(galleryImages);
     updateGalleryDisplay();
 
+    // Disable export buttons when disconnected
+    exportChatBtn.disabled = true;
+    exportImagesBtn.disabled = true;
   });
 
   // --- MODIFIED MESSAGE HANDLER ---
@@ -230,7 +235,6 @@ function connectToChat() {
             
             // Limit gallery size
             galleryImages = galleryImages.slice(0, MAX_GALLERY_IMAGES);
-            updateDownloadButtonState(galleryImages);
             updateGalleryDisplay();
           }
         } catch (error) {
@@ -264,7 +268,6 @@ function connectToChat() {
       // Clear image displays on error/disconnect
       latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
       galleryImages = [];
-      updateDownloadButtonState(galleryImages);
       updateGalleryDisplay();
     }
   });
@@ -296,7 +299,6 @@ function disconnectFromChat() {
             slideshowInterval = null;
           }
           galleryImages = [];
-          updateDownloadButtonState(galleryImages);
           updateGalleryDisplay();
         });
     }, 100); // 100ms delay
@@ -497,8 +499,6 @@ function updateGalleryDisplay() {
     currentSlideIndex = 0;
     startSlideshow();
   }
-  // Update download button state
-  updateDownloadButtonState(galleryImages);
 }
 
 // --- Function to start the slideshow ---
@@ -564,8 +564,43 @@ channelInput.addEventListener('keypress', (e) => {
   }
 });
 
+// Add export button event listeners
+exportChatBtn.addEventListener('click', async () => {
+  try {
+    const userCount = exportChatHistory();
+    addNoticeMessage(`Exported chat history for ${userCount} users`, null, 'info');
+  } catch (error) {
+    console.error('Error exporting chat history:', error);
+    addNoticeMessage(`Failed to export chat history: ${error.message || error}`, null, 'error');
+  }
+});
+
+exportImagesBtn.addEventListener('click', async () => {
+  try {
+    exportChatBtn.disabled = true;
+    exportImagesBtn.disabled = true;
+    addNoticeMessage(`Preparing images for export...`, null, 'info');
+    
+    const imageCount = await exportGalleryImages();
+    
+    if (imageCount > 0) {
+      addNoticeMessage(`Exported ${imageCount} images successfully`, null, 'info');
+    } else {
+      addNoticeMessage(`No images to export`, null, 'info');
+    }
+  } catch (error) {
+    console.error('Error exporting images:', error);
+    addNoticeMessage(`Failed to export images: ${error.message || error}`, null, 'error');
+  } finally {
+    // Re-enable buttons
+    if (client && client.readyState() === 'OPEN') {
+      exportChatBtn.disabled = false;
+      exportImagesBtn.disabled = false;
+    }
+  }
+});
+
 // Initial setup
 updateStatus('Enter a channel and click Connect.', 'info');
 latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
-updateDownloadButtonState(galleryImages);
 updateGalleryDisplay(); // Set initial gallery placeholder
