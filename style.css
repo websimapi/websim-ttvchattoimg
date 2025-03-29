@@ -14,7 +14,6 @@
   --error-text: #f5d0d5;
   --info-bg: #1f273d;
   --info-text: #d3dff7;
-  --notice-text: #aaa; /* Color for notices */
   --border-radius: 6px;
   --font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --transition-speed: 0.2s;
@@ -24,21 +23,17 @@
   :root { font-family: 'Inter var', sans-serif; }
 }
 
-html, body {
-  height: 100%; /* Ensure html and body take full height */
-  margin: 0;
-  padding: 0;
-}
-
 body {
   font-family: var(--font-family);
+  margin: 0;
+  padding: 0;
   background: var(--dark-bg);
   color: var(--text-light);
   line-height: 1.6;
   display: flex;
   justify-content: center;
   align-items: center;
-  min-height: 100vh; /* Fallback for older browsers */
+  min-height: 100vh;
   box-sizing: border-box;
 }
 
@@ -51,8 +46,7 @@ body {
   box-shadow: 0 5px 15px rgba(0,0,0,0.3);
   display: flex;
   flex-direction: column;
-  height: 90vh; /* Use viewport height */
-  max-height: 800px; /* Optional max height */
+  max-height: 90vh;
   box-sizing: border-box;
 }
 
@@ -69,7 +63,6 @@ h1 {
   display: flex;
   gap: 10px;
   margin-bottom: 15px;
-  flex-shrink: 0; /* Prevent form from shrinking */
 }
 
 #channel-input {
@@ -98,13 +91,11 @@ h1 {
   border: none;
   border-radius: var(--border-radius);
   cursor: pointer;
-  transition: background-color var(--transition-speed), opacity var(--transition-speed);
+  transition: background-color var(--transition-speed);
   display: flex;
   align-items: center;
   justify-content: center;
   min-width: 100px; /* Ensure button size stays consistent */
-  position: relative; /* Needed for loader absolute positioning */
-  overflow: hidden; /* Hide loader parts sticking out */
 }
 
 #connect-btn:hover:not(:disabled) {
@@ -114,12 +105,10 @@ h1 {
 #connect-btn:disabled {
   background-color: #555;
   cursor: not-allowed;
-  opacity: 0.7;
 }
 
 #connect-btn .btn-text {
   display: inline-block;
-  transition: opacity 0.1s ease-in-out;
 }
 
 #connect-btn .loader {
@@ -129,24 +118,7 @@ h1 {
   width: 18px;
   height: 18px;
   animation: spin 1s linear infinite;
-  position: absolute; /* Position loader over the button */
-  top: 50%;
-  left: 50%;
-  margin-top: -9px; /* Center vertically */
-  margin-left: -9px; /* Center horizontally */
-  display: none; /* Hidden by default */
-}
-
-/* Show loader and hide text when loading */
-#connect-btn:disabled .btn-text {
-  opacity: 0;
-}
-#connect-btn:disabled .loader {
-  display: block;
-}
-/* Hide loader when not disabled (unless explicitly shown by JS, though the above rule should handle it) */
-#connect-btn:not(:disabled) .loader {
-    display: none;
+  margin-left: 8px; /* Add space if text is also present */
 }
 
 @keyframes spin {
@@ -163,8 +135,6 @@ h1 {
   background: var(--info-bg);
   color: var(--info-text);
   text-align: center;
-  flex-shrink: 0; /* Prevent status from shrinking */
-  transition: background-color var(--transition-speed), color var(--transition-speed);
 }
 
 .status.connected {
@@ -182,24 +152,22 @@ h1 {
     color: var(--error-text);
 }
 
+
 /* Chat Box */
 #chat-box {
-  flex-grow: 1; /* Allow chat box to take remaining space */
+  flex-grow: 1;
   overflow-y: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
-  padding: 10px 15px; /* Adjusted padding */
+  padding: 15px;
   background: var(--dark-bg);
-  min-height: 100px; /* Reduced minimum height */
+  min-height: 200px; /* Ensure it has some height even when empty */
   scroll-behavior: smooth;
-  display: flex; /* Use flexbox for message alignment */
-  flex-direction: column; /* Stack messages vertically */
-  gap: 4px; /* Add small gap between messages/notices */
 }
 
 /* Scrollbar Styling */
 #chat-box::-webkit-scrollbar {
-  width: 10px; /* Slightly wider scrollbar */
+  width: 8px;
 }
 
 #chat-box::-webkit-scrollbar-track {
@@ -208,28 +176,25 @@ h1 {
 }
 
 #chat-box::-webkit-scrollbar-thumb {
-  background-color: #444; /* Darker thumb */
+  background-color: var(--border-color);
   border-radius: var(--border-radius);
-  border: 2px solid var(--medium-bg); /* Match track background */
+  border: 2px solid var(--medium-bg);
 }
 
 #chat-box::-webkit-scrollbar-thumb:hover {
   background-color: #555;
 }
 
-/* Chat Messages & Notices */
-.chat-message, .chat-notice {
-  padding: 2px 0; /* Reduced vertical padding */
+/* Chat Messages */
+.chat-message {
+  padding: 5px 0;
   word-wrap: break-word;
   line-height: 1.4;
-  max-width: 100%; /* Ensure messages don't overflow horizontally */
 }
 
-/* Styling for notices (e.g., subs on/off, room modes) */
-.chat-notice {
-    font-style: italic;
-    color: var(--notice-text); /* Use variable */
-    font-size: 0.85em;
+.chat-message + .chat-message {
+  /* Optional: Add space between messages */
+  /* margin-top: 2px; */
 }
 
 .timestamp {
@@ -243,18 +208,10 @@ h1 {
 .username {
   font-weight: 700;
   margin-right: 5px;
-  color: var(--twitch-purple-light); /* Default color, might be overridden by JS */
+  color: var(--twitch-purple-light); /* Default color */
   vertical-align: baseline;
 }
 
 .message-text {
     vertical-align: baseline;
-    word-break: break-word; /* Break long words/links */
-}
-
-.chat-emote {
-    vertical-align: middle;
-    margin: -0.2em 0.1em 0; /* Fine-tune vertical alignment and spacing */
-    height: 1.5em; /* Slightly larger emotes */
-    width: auto; /* Maintain aspect ratio */
 }
