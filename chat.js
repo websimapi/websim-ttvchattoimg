@@ -1,4 +1,4 @@
-import { MAX_MESSAGES, MAX_USER_HISTORY } from './config.js';
+import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES } from './config.js';
 
 // --- LLM/WebSim Capability Import ---
 // Make sure websim is available in the environment
@@ -10,6 +10,8 @@ const { imageGen } = websim; // Assuming websim is globally available or provide
 let client = null;
 // Store user message histories
 const userHistories = {}; // { username: [{ timestamp: '...', message: '...' }, ...] }
+// Store generated image gallery
+let galleryImages = []; // [{ url: '...', prompt: '...', username: '...' }, ...]
 
 // Initialize elements
 const channelInput = document.getElementById('channel-input');
@@ -23,9 +25,14 @@ const historyModalContent = document.getElementById('history-modal-content');
 const historyModalTitle = document.getElementById('history-modal-title');
 const historyModalBody = document.getElementById('history-modal-body');
 const historyModalCloseBtn = document.getElementById('history-modal-close');
-// --- NEW: Reference for the latest image display section ---
 const latestImageDisplay = document.getElementById('latest-image-display');
-// ---------------------------------------------------------
+// --- NEW: Reference for the image gallery ---
+const imageGalleryDisplay = document.getElementById('image-gallery-display');
+// -------------------------------------------
+
+// --- Constants ---
+const PLACEHOLDER_LATEST_IMG = '<p>No image generated yet. Use !img &lt;prompt&gt; in chat.</p>';
+const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {
@@ -64,9 +71,11 @@ function connectToChat() {
   setLoadingState(true);
   updateStatus(`Connecting to #${channel}...`, 'info');
   chatBox.innerHTML = ''; // Clear chat on new connection
-  // --- NEW: Reset latest image display on new connection ---
-  latestImageDisplay.innerHTML = '<p>No image generated yet. Use !img <prompt> in chat.</p>';
-  // -----------------------------------------------------
+  // --- Reset image sections on new connection ---
+  latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+  galleryImages = [];
+  updateGalleryDisplay(); // Clears gallery and shows placeholder
+  // --------------------------------------------
   Object.keys(userHistories).forEach(key => delete userHistories[key]); // Clear user histories
 
   // Disconnect previous client if exists
@@ -136,6 +145,10 @@ function connectToChat() {
     setLoadingState(false);
     connectButtonText.textContent = 'Connect';
     client = null; // Ensure client is cleared after disconnect events
+    // Clear image displays on disconnect
+    latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+    galleryImages = [];
+    updateGalleryDisplay();
 
   });
 
@@ -154,10 +167,20 @@ function connectToChat() {
         addNoticeMessage(`Generating image for "${prompt}"...`, channel);
         try {
           const result = await imageGen({ prompt: prompt });
-          addImageMessage(username, displayName, prompt, result.url, tags);
-          // --- NEW: Update the latest image display ---
-          updateLatestImage(result.url, prompt, displayName);
-          // ---------------------------------------------
+          const imageUrl = result.url;
+
+          // Add image message to chat (doesn't display image, just text)
+          addImageMessage(username, displayName, prompt, imageUrl, tags);
+
+          // Update the latest image display
+          updateLatestImage(imageUrl, prompt, displayName);
+
+          // Add to gallery and update display
+          galleryImages.unshift({ url: imageUrl, prompt: prompt, username: displayName });
+          // Limit gallery size
+          galleryImages = galleryImages.slice(0, MAX_GALLERY_IMAGES);
+          updateGalleryDisplay();
+
         } catch (error) {
           console.error('Image generation failed:', error);
           addNoticeMessage(`Failed to generate image for "${prompt}". Error: ${error.message || error}`, channel, 'error');
@@ -189,6 +212,10 @@ function connectToChat() {
       setLoadingState(false);
       connectButtonText.textContent = 'Connect';
       client = null;
+      // Clear image displays on error/disconnect
+      latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+      galleryImages = [];
+      updateGalleryDisplay();
     }
   });
 }
@@ -210,6 +237,10 @@ function disconnectFromChat() {
           setLoadingState(false);
           connectButtonText.textContent = 'Connect'; // Assume disconnected
           client = null;
+          // Clear image displays on disconnect
+          latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+          galleryImages = [];
+          updateGalleryDisplay();
         });
     }, 100); // 100ms delay
 
@@ -275,10 +306,10 @@ function addChatMessage(username, displayName, message, tags) {
   }
 }
 
-// Function for adding image messages to the main chat flow
+// Function for adding IMAGE GENERATION messages to the CHAT FLOW (not the display)
 function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   const imageDiv = document.createElement('div');
-  imageDiv.className = 'image-message'; // New class for styling
+  imageDiv.className = 'image-message'; // Class for styling the *chat line*
 
   // Timestamp
   const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -300,54 +331,67 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   // Image Indicator Text (e.g., " generated an image:")
   const indicatorText = document.createElement('span');
   indicatorText.className = 'image-indicator';
-  indicatorText.textContent = ` generated an image for: `;
+  indicatorText.textContent = ` requested an image: `; // Changed text slightly
   imageDiv.appendChild(indicatorText);
 
-  // Prompt Text (optional, could be a tooltip or below image)
+  // Prompt Text
   const promptSpan = document.createElement('span');
   promptSpan.className = 'image-prompt-text';
   promptSpan.textContent = `"${prompt}"`;
   imageDiv.appendChild(promptSpan);
 
-  // Image Element
-  const imgElement = document.createElement('img');
-  imgElement.className = 'chat-image';
-  imgElement.src = imageUrl;
-  imgElement.alt = `AI generated image for prompt: ${prompt}`;
-  imgElement.title = `Prompt: ${prompt}`; // Tooltip
-  // Add loading/error handlers for the image
-  imgElement.onload = () => {
-    // Auto-scroll again if the image loading causes height change
-    const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50;
-    if (isScrolledToBottom) chatBox.scrollTop = chatBox.scrollHeight;
-  };
-  imgElement.onerror = () => {
-    imgElement.alt = 'Failed to load image.';
-    // Optionally replace with a placeholder or error message
-  };
-  imageDiv.appendChild(imgElement);
+  // ** NO IMAGE ELEMENT HERE - Image is shown in dedicated areas **
 
   appendToChatBox(imageDiv);
   // Note: Image messages are not currently added to user history
 }
 
-// --- NEW FUNCTION to update the dedicated latest image section ---
-function updateLatestImage(imageUrl, prompt, username) {
-  latestImageDisplay.innerHTML = ''; // Clear previous content (placeholder or old image)
+// --- Helper function to create an image element with username overlay ---
+function createImageElementWithUsername(imageUrl, prompt, username) {
+  const wrapper = document.createElement('div');
+  wrapper.className = 'image-wrapper';
 
   const imgElement = document.createElement('img');
   imgElement.src = imageUrl;
-  imgElement.alt = `Latest generated image by ${username}: ${prompt}`;
+  imgElement.alt = `AI generated image for prompt: ${prompt}`;
   imgElement.title = `"${prompt}" by ${username}`;
+  imgElement.loading = 'lazy'; // Lazy load gallery images
 
   imgElement.onerror = () => {
-    imgElement.alt = 'Failed to load latest image.';
-    latestImageDisplay.innerHTML = '<p>Error loading the latest image.</p>';
+    wrapper.innerHTML = '<p style="color: var(--error-text); text-align: center; padding: 10px; font-size: 0.9em;">Failed to load image.</p>';
+    wrapper.style.lineHeight = 'normal'; // Reset line height for error text
   };
 
-  latestImageDisplay.appendChild(imgElement);
+  const usernameSpan = document.createElement('span');
+  usernameSpan.className = 'image-username';
+  usernameSpan.textContent = username;
+
+  wrapper.appendChild(imgElement);
+  wrapper.appendChild(usernameSpan);
+
+  return wrapper;
 }
-// --- END NEW FUNCTION ---
+
+// --- Function to update the dedicated latest image section ---
+function updateLatestImage(imageUrl, prompt, username) {
+  latestImageDisplay.innerHTML = ''; // Clear previous content
+  const imageWrapper = createImageElementWithUsername(imageUrl, prompt, username);
+  latestImageDisplay.appendChild(imageWrapper);
+}
+
+// --- Function to update the image gallery display ---
+function updateGalleryDisplay() {
+  imageGalleryDisplay.innerHTML = ''; // Clear existing gallery items
+
+  if (galleryImages.length === 0) {
+    imageGalleryDisplay.innerHTML = PLACEHOLDER_GALLERY;
+  } else {
+    galleryImages.forEach(imgData => {
+      const imageWrapper = createImageElementWithUsername(imgData.url, imgData.prompt, imgData.username);
+      imageGalleryDisplay.appendChild(imageWrapper);
+    });
+  }
+}
 
 // Function for notices/feedback
 function addNoticeMessage(message, channel = null, type = 'notice') {
@@ -417,7 +461,7 @@ channelInput.addEventListener('keypress', (e) => {
   }
 });
 
-// Initial status
+// Initial setup
 updateStatus('Enter a channel and click Connect.', 'info');
-// --- NEW: Initial state for latest image display already set in HTML ---
-// latestImageDisplay.innerHTML = '<p>No image generated yet. Use !img <prompt> in chat.</p>';
+latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+updateGalleryDisplay(); // Set initial gallery placeholder
