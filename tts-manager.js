@@ -1,18 +1,5 @@
 import { initUserHistory } from './user-history.js';
-
-// Available voices for assignment
-const VOICES = [
-  'en-US-AriaNeural',
-  'en-US-GuyNeural',
-  'en-US-JennyNeural',
-  'en-US-RogerNeural',
-  'en-GB-SoniaNeural',
-  'en-GB-RyanNeural',
-  'en-AU-NatashaNeural',
-  'en-AU-WilliamNeural',
-  'en-IN-NeerjaNeural',
-  'en-IN-PrabhatNeural'
-];
+import { DEFAULT_VOICES, findMatchingBrowserVoice, hashString } from './tts-voices.js';
 
 // Store user voice assignments
 const userVoices = {};
@@ -24,6 +11,7 @@ let userHistories = {};
 let ttsQueue = [];
 let isSpeaking = false;
 let ttsMuted = false; // Global TTS mute state
+let voicesLoaded = false;
 
 // Function to initialize with data structure references
 export function initTTSManager(histories) {
@@ -44,14 +32,42 @@ export function initTTSManager(histories) {
   } catch (err) {
     console.error('Error loading saved voice assignments:', err);
   }
+  
+  // Ensure browser voices are loaded
+  ensureVoicesLoaded();
+}
+
+// Make sure browser voices are loaded
+function ensureVoicesLoaded() {
+  if (typeof window.speechSynthesis === 'undefined') {
+    console.error('Speech synthesis not supported in this browser');
+    return;
+  }
+
+  // Check if voices are already loaded
+  let voices = window.speechSynthesis.getVoices();
+  if (voices.length > 0) {
+    voicesLoaded = true;
+    return;
+  }
+
+  // If voices aren't loaded yet, set up event listener
+  window.speechSynthesis.onvoiceschanged = () => {
+    voices = window.speechSynthesis.getVoices();
+    console.log(`Loaded ${voices.length} browser voices`);
+    voicesLoaded = true;
+  };
+  
+  // Force load voices
+  window.speechSynthesis.getVoices();
 }
 
 // Assign a voice to a user if they don't have one
 export function assignVoiceToUser(username) {
   if (!userVoices[username]) {
     // Use username as a seed to get a consistent voice for the same user
-    const voiceIndex = Math.abs(hashString(username) % VOICES.length);
-    userVoices[username] = VOICES[voiceIndex];
+    const voiceIndex = Math.abs(hashString(username) % DEFAULT_VOICES.length);
+    userVoices[username] = DEFAULT_VOICES[voiceIndex];
     
     // Save to localStorage
     try {
@@ -68,17 +84,6 @@ export function assignVoiceToUser(username) {
 // Get a user's assigned voice
 export function getUserVoice(username) {
   return userVoices[username] || null;
-}
-
-// Simple string hash function for deterministic voice assignment
-function hashString(str) {
-  let hash = 0;
-  for (let i = 0; i < str.length; i++) {
-    const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
-    hash = hash & hash; // Convert to 32bit integer
-  }
-  return hash;
 }
 
 // Speak a message using a user's assigned voice
@@ -110,13 +115,11 @@ function processQueue() {
   const utterance = new SpeechSynthesisUtterance(item.message);
   
   // Try to find a voice that matches the assigned voice name
-  const voices = window.speechSynthesis.getVoices();
-  const matchingVoice = voices.find(v => 
-    v.name.includes(userVoices[item.username].split('-')[2].replace('Neural', ''))
-  );
-  
-  if (matchingVoice) {
-    utterance.voice = matchingVoice;
+  if (voicesLoaded) {
+    const matchingVoice = findMatchingBrowserVoice(userVoices[item.username]);
+    if (matchingVoice) {
+      utterance.voice = matchingVoice;
+    }
   }
   
   // When speech ends, process next item in queue
@@ -129,7 +132,12 @@ function processQueue() {
     processQueue(); // Continue with next item even if there's an error
   };
   
-  window.speechSynthesis.speak(utterance);
+  try {
+    window.speechSynthesis.speak(utterance);
+  } catch (err) {
+    console.error('Error speaking:', err);
+    processQueue(); // Continue with next item if there's an error
+  }
 }
 
 // Toggle TTS on/off
@@ -162,12 +170,12 @@ export function isTTSMuted() {
 
 // Get all available voices
 export function getAvailableVoices() {
-  return [...VOICES];
+  return [...DEFAULT_VOICES];
 }
 
 // Set a specific voice for a user
 export function setUserVoice(username, voice) {
-  if (VOICES.includes(voice)) {
+  if (DEFAULT_VOICES.includes(voice)) {
     userVoices[username] = voice;
     
     // Save to localStorage

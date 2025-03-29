@@ -62,17 +62,16 @@ export function showUserHistory(username, displayName) {
   historyModalBody.appendChild(imagesContent);
   historyModalBody.appendChild(profileContent);
   
-  // Add profile content
-  const profileInfo = document.createElement('div');
-  profileInfo.className = 'profile-info';
-  
-  // Get voice assignment from history
-  let voiceInfo = null;
-  if (history) {
-    voiceInfo = history.find(item => item.type === 'profile');
-  }
-  
-  if (voiceInfo && voiceInfo.voice) {
+  // Import modules dynamically to avoid circular dependencies
+  Promise.all([
+    import('./tts-manager.js'),
+    import('./tts-voices.js')
+  ]).then(([ttsManager, ttsVoices]) => {
+    // Add profile content
+    const profileInfo = document.createElement('div');
+    profileInfo.className = 'profile-info';
+    
+    // Voice section
     const voiceSection = document.createElement('div');
     voiceSection.className = 'profile-section';
     
@@ -81,25 +80,30 @@ export function showUserHistory(username, displayName) {
     
     const voiceValue = document.createElement('div');
     voiceValue.className = 'profile-value';
-    voiceValue.textContent = voiceInfo.voice;
+    
+    // Check for voice info
+    let currentVoice = ttsManager.getUserVoice(username);
+    if (!currentVoice) {
+      currentVoice = ttsManager.assignVoiceToUser(username);
+      ttsManager.addVoiceToUserHistory(username);
+    }
+    
+    voiceValue.textContent = currentVoice || 'No voice assigned';
     
     // Add voice selector
     const voiceSelector = document.createElement('select');
     voiceSelector.className = 'voice-selector';
     voiceSelector.id = 'voice-selector';
     
-    // Import dynamically to avoid circular dependencies
-    import('./tts-manager.js').then(module => {
-      const voices = module.getAvailableVoices();
-      voices.forEach(voice => {
-        const option = document.createElement('option');
-        option.value = voice;
-        option.textContent = voice;
-        if (voice === voiceInfo.voice) {
-          option.selected = true;
-        }
-        voiceSelector.appendChild(option);
-      });
+    const voices = ttsManager.getAvailableVoices();
+    voices.forEach(voice => {
+      const option = document.createElement('option');
+      option.value = voice;
+      option.textContent = voice;
+      if (voice === currentVoice) {
+        option.selected = true;
+      }
+      voiceSelector.appendChild(option);
     });
     
     const changeButton = document.createElement('button');
@@ -107,22 +111,16 @@ export function showUserHistory(username, displayName) {
     changeButton.textContent = 'Change Voice';
     changeButton.onclick = () => {
       const selectedVoice = voiceSelector.value;
-      // Import dynamically to avoid circular dependencies
-      import('./tts-manager.js').then(module => {
-        module.setUserVoice(username, selectedVoice);
-        voiceValue.textContent = selectedVoice;
-        module.speakMessage(`Voice changed to ${selectedVoice}`, username);
-      });
+      ttsManager.setUserVoice(username, selectedVoice);
+      voiceValue.textContent = selectedVoice;
+      ttsManager.speakMessage(`Voice changed to ${selectedVoice}`, username);
     };
     
     const testButton = document.createElement('button');
     testButton.className = 'test-voice-btn';
     testButton.textContent = 'Test Voice';
     testButton.onclick = () => {
-      // Import dynamically to avoid circular dependencies
-      import('./tts-manager.js').then(module => {
-        module.speakMessage(`This is the voice for ${displayName}`, username);
-      });
+      ttsManager.speakMessage(`This is the voice for ${displayName}`, username);
     };
     
     voiceSection.appendChild(voiceTitle);
@@ -131,14 +129,14 @@ export function showUserHistory(username, displayName) {
     voiceSection.appendChild(changeButton);
     voiceSection.appendChild(testButton);
     profileInfo.appendChild(voiceSection);
-  } else {
-    const noProfile = document.createElement('p');
-    noProfile.className = 'history-no-items';
-    noProfile.textContent = 'No profile information available for this user.';
-    profileInfo.appendChild(noProfile);
-  }
-  
-  profileContent.appendChild(profileInfo);
+    
+    profileContent.appendChild(profileInfo);
+  }).catch(err => {
+    console.error('Error loading TTS modules:', err);
+    const errorMsg = document.createElement('p');
+    errorMsg.textContent = 'Error loading voice options';
+    profileContent.appendChild(errorMsg);
+  });
   
   // Add chat history
   if (history && history.length > 0) {
