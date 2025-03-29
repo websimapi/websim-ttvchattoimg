@@ -1,5 +1,6 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES } from './config.js';
-import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
+import { initUserHistory, showUserHistory, hideUserHistory } from './user-history.js';
+import { initTTSManager, assignVoiceToUser, getUserVoice, speakMessage, addVoiceToUserHistory } from './tts-manager.js';
 
 // --- LLM/WebSim Capability Import ---
 // Make sure websim is available in the environment
@@ -39,8 +40,9 @@ const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 let slideshowInterval = null;
 let currentSlideIndex = 0;
 
-// Initialize user history module with references to our data structures
+// Initialize user history and TTS manager with references to our data structures
 initUserHistory(userHistories, galleryImages);
+initTTSManager(userHistories);
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {
@@ -247,7 +249,6 @@ function disconnectFromChat() {
           client = null;
           // Clear image displays on disconnect
           latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
-          
           // Clear gallery and stop slideshow
           if (slideshowInterval) {
             clearInterval(slideshowInterval);
@@ -280,6 +281,15 @@ function appendToChatBox(element) {
 
 // Function to add standard text messages
 function addChatMessage(username, displayName, message, tags) {
+  // Check if user has a voice assigned, if not assign one and add to profile
+  const isNewVoice = assignVoiceToUser(username);
+  addVoiceToUserHistory(username);
+  
+  // If this is a new user or first-time voice assignment, add a chat notice
+  if (isNewVoice) {
+    addNoticeMessage(`${displayName} has been assigned a TTS voice!`, null, 'info');
+  }
+  
   const messageDiv = document.createElement('div');
   messageDiv.className = 'chat-message';
 
@@ -308,6 +318,9 @@ function addChatMessage(username, displayName, message, tags) {
   messageDiv.appendChild(messageText);
 
   appendToChatBox(messageDiv);
+
+  // Speak the message with assigned voice
+  // speakMessage(message, username);
 
   // Store message in user history
   if (!userHistories[username]) {

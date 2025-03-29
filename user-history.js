@@ -35,8 +35,14 @@ export function showUserHistory(username, displayName) {
   imagesTab.textContent = 'Images';
   imagesTab.onclick = () => switchTab('images');
   
+  const profileTab = document.createElement('button');
+  profileTab.className = 'history-tab';
+  profileTab.textContent = 'Profile';
+  profileTab.onclick = () => switchTab('profile');
+  
   tabsContainer.appendChild(chatTab);
   tabsContainer.appendChild(imagesTab);
+  tabsContainer.appendChild(profileTab);
   historyModalBody.appendChild(tabsContainer);
 
   // Content containers
@@ -48,9 +54,58 @@ export function showUserHistory(username, displayName) {
   imagesContent.className = 'history-content images-content';
   imagesContent.id = 'images-history-content';
   
+  const profileContent = document.createElement('div');
+  profileContent.className = 'history-content profile-content';
+  profileContent.id = 'profile-history-content';
+  
   historyModalBody.appendChild(chatContent);
   historyModalBody.appendChild(imagesContent);
-
+  historyModalBody.appendChild(profileContent);
+  
+  // Add profile content
+  const profileInfo = document.createElement('div');
+  profileInfo.className = 'profile-info';
+  
+  // Get voice assignment from history
+  let voiceInfo = null;
+  if (history) {
+    voiceInfo = history.find(item => item.type === 'profile');
+  }
+  
+  if (voiceInfo && voiceInfo.voice) {
+    const voiceSection = document.createElement('div');
+    voiceSection.className = 'profile-section';
+    
+    const voiceTitle = document.createElement('h3');
+    voiceTitle.textContent = 'Assigned Voice';
+    
+    const voiceValue = document.createElement('div');
+    voiceValue.className = 'profile-value';
+    voiceValue.textContent = voiceInfo.voice;
+    
+    const testButton = document.createElement('button');
+    testButton.className = 'test-voice-btn';
+    testButton.textContent = 'Test Voice';
+    testButton.onclick = () => {
+      // Import dynamically to avoid circular dependencies
+      import('./tts-manager.js').then(module => {
+        module.speakMessage(`This is the voice for ${displayName}`, username);
+      });
+    };
+    
+    voiceSection.appendChild(voiceTitle);
+    voiceSection.appendChild(voiceValue);
+    voiceSection.appendChild(testButton);
+    profileInfo.appendChild(voiceSection);
+  } else {
+    const noProfile = document.createElement('p');
+    noProfile.className = 'history-no-items';
+    noProfile.textContent = 'No profile information available for this user.';
+    profileInfo.appendChild(noProfile);
+  }
+  
+  profileContent.appendChild(profileInfo);
+  
   // Add chat history
   if (history && history.length > 0) {
     // Count how many images
@@ -138,19 +193,37 @@ function switchTab(tabName) {
   document.querySelectorAll('.history-tab').forEach(tab => {
     tab.classList.remove('active');
   });
-  const activeTab = tabName === 'chat' ? 
-    document.querySelector('.history-tab:first-child') : 
-    document.querySelector('.history-tab:last-child');
-  activeTab.classList.add('active');
+  
+  let activeTab;
+  if (tabName === 'chat') {
+    activeTab = document.querySelector('.history-tab:nth-child(1)');
+  } else if (tabName === 'images') {
+    activeTab = document.querySelector('.history-tab:nth-child(2)');
+  } else if (tabName === 'profile') {
+    activeTab = document.querySelector('.history-tab:nth-child(3)');
+  }
+  
+  if (activeTab) {
+    activeTab.classList.add('active');
+  }
   
   // Update content visibility
   document.querySelectorAll('.history-content').forEach(content => {
     content.classList.remove('active');
   });
-  const activeContent = tabName === 'chat' ? 
-    document.getElementById('chat-history-content') : 
-    document.getElementById('images-history-content');
-  activeContent.classList.add('active');
+  
+  let activeContent;
+  if (tabName === 'chat') {
+    activeContent = document.getElementById('chat-history-content');
+  } else if (tabName === 'images') {
+    activeContent = document.getElementById('images-history-content');
+  } else if (tabName === 'profile') {
+    activeContent = document.getElementById('profile-history-content');
+  }
+  
+  if (activeContent) {
+    activeContent.classList.add('active');
+  }
 }
 
 // Hide user history modal

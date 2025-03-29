@@ -576,3 +576,40 @@ h1 {
 .modal-body .message-text {
    vertical-align: baseline;
 }
+
+/* Profile styling */
+.profile-info {
+  padding: 15px;
+}
+
+.profile-section {
+  margin-bottom: 20px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.profile-section h3 {
+  margin-top: 0;
+  margin-bottom: 10px;
+  font-size: 1.1rem;
+  color: var(--twitch-purple-light);
+}
+
+.profile-value {
+  font-size: 1rem;
+  margin-bottom: 10px;
+}
+
+.test-voice-btn {
+  background-color: var(--twitch-purple);
+  color: white;
+  border: none;
+  padding: 6px 12px;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-speed);
+}
+
+.test-voice-btn:hover {
+  background-color: var(--twitch-purple-light);
+}
