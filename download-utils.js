@@ -1,4 +1,4 @@
-import { JSZip } from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
+import jszip from 'https://cdn.jsdelivr.net/npm/jszip@3.10.1/+esm';
 
 // Prepare chat history for download
 export function prepareChatHistory(userHistories) {
@@ -31,7 +31,7 @@ export function prepareChatHistory(userHistories) {
 // Download all images and chat history as a zip file
 export async function downloadAllContent(galleryImages, userHistories) {
   try {
-    const zip = new JSZip();
+    const zip = new jszip();
     const imgFolder = zip.folder("images");
     const chatLog = prepareChatHistory(userHistories);
     
