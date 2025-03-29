@@ -17,29 +17,36 @@
   <div class="container">
     <h1>Twitch Chat Viewer</h1>
 
-    <div id="connect-form" class="connect-form">
-      <input type="text" id="channel-input" placeholder="Enter channel name (!img prompt)">
-      <button id="connect-btn">
-        <span class="btn-text">Connect</span>
-        <span class="loader" style="display: none;"></span>
-      </button>
-    </div>
+    <div id="main-content">
+      <!-- Left Column: Chat Area -->
+      <div id="chat-column">
+        <div id="connect-form" class="connect-form">
+          <input type="text" id="channel-input" placeholder="Enter channel name (!img prompt)">
+          <button id="connect-btn">
+            <span class="btn-text">Connect</span>
+            <span class="loader" style="display: none;"></span>
+          </button>
+        </div>
 
-    <div id="status" class="status">Enter a channel and click Connect.</div>
+        <div id="status" class="status">Enter a channel and click Connect.</div>
 
-    <!-- New Section for Latest Image -->
-    <div id="latest-image-container">
-      <h2>Latest Generated Image</h2>
-      <div id="latest-image-display">
-        <p>No image generated yet. Use !img <prompt> in chat.</p>
+        <div id="chat-box">
+          <!-- Chat messages and images will appear here -->
+        </div>
       </div>
-    </div>
-    <!-- End New Section -->
 
-    <div id="chat-box">
-      <!-- Chat messages and images will appear here -->
-    </div>
-  </div>
+      <!-- Right Column: Latest Image -->
+      <div id="image-column">
+        <div id="latest-image-container">
+          <h2>Latest Generated Image</h2>
+          <div id="latest-image-display">
+            <p>No image generated yet. Use !img <prompt> in chat.</p>
+          </div>
+        </div>
+      </div>
+    </div> <!-- End #main-content -->
+
+  </div> <!-- End .container -->
 
   <!-- User History Modal -->
   <div id="history-modal-overlay" class="modal-overlay">
