@@ -1,18 +1,42 @@
 import { initUserHistory } from './user-history.js';
 
-// Available voices for assignment
-export const VOICES = [
-  'en-US-AriaNeural',
-  'en-US-GuyNeural',
-  'en-US-JennyNeural',
-  'en-US-RogerNeural',
-  'en-GB-SoniaNeural',
-  'en-GB-RyanNeural',
-  'en-AU-NatashaNeural',
-  'en-AU-WilliamNeural',
-  'en-IN-NeerjaNeural',
-  'en-IN-PrabhatNeural'
-];
+// Available voices for assignment - These will be populated from the browser
+export let VOICES = [];
+
+// Function to initialize available voices from the browser
+export function initAvailableVoices() {
+  // Get browser's available voices
+  const populateVoices = () => {
+    const availableVoices = window.speechSynthesis.getVoices();
+    // Filter for English voices only for simplicity
+    VOICES = availableVoices
+      .filter(voice => voice.lang.startsWith('en'))
+      .map(voice => voice.name);
+    
+    console.log('Available TTS voices:', VOICES);
+    
+    // If no voices available, add some defaults as fallback
+    if (VOICES.length === 0) {
+      VOICES = [
+        'English Voice 1',
+        'English Voice 2',
+        'Default Voice'
+      ];
+    }
+  };
+
+  // Handle both immediate and async voice loading
+  if (typeof speechSynthesis !== 'undefined') {
+    populateVoices(); // Try immediate loading
+    
+    // Chrome loads voices asynchronously
+    speechSynthesis.onvoiceschanged = populateVoices;
+  } else {
+    console.error('Speech synthesis not supported in this browser');
+    // Fallback voices
+    VOICES = ['Default Voice 1', 'Default Voice 2', 'Default Voice 3'];
+  }
+}
 
 // Store user voice assignments
 const userVoices = {};
@@ -131,9 +155,7 @@ function processQueue() {
   
   // Try to find a voice that matches the assigned voice name
   const voices = window.speechSynthesis.getVoices();
-  const matchingVoice = voices.find(v => 
-    v.name.includes(userVoices[item.username].split('-')[2].replace('Neural', ''))
-  );
+  const matchingVoice = voices.find(v => v.name === userVoices[item.username]);
   
   if (matchingVoice) {
     utterance.voice = matchingVoice;

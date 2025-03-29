@@ -1,7 +1,8 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL, SLIDESHOW_FADE_DURATION } from './config.js';
 import { initUserHistory, showUserHistory, hideUserHistory } from './user-history.js';
-import { initTTSManager, assignVoiceToUser, getUserVoice, speakMessage, addVoiceToUserHistory, setUserVoice, VOICES } from './tts-manager.js';
+import { initTTSManager, assignVoiceToUser, getUserVoice, speakMessage, addVoiceToUserHistory, setUserVoice, VOICES, initAvailableVoices } from './tts-manager.js';
 import { initTTSControls } from './tts-controls.js';
+import { isSpeechSupported, getEnglishVoices } from './speech-manager.js';
 
 // --- LLM/WebSim Capability Import ---
 // Make sure websim is available in the environment
@@ -41,14 +42,25 @@ const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 let slideshowInterval = null;
 let currentSlideIndex = 0;
 
-// Initialize user history and TTS manager with references to our data structures
-initUserHistory(userHistories, galleryImages, {
-  VOICES: VOICES, 
-  setUserVoice, 
-  speakMessage
+document.addEventListener('DOMContentLoaded', () => {
+  // Initialize voices
+  initAvailableVoices();
+  
+  // Initialize other modules
+  initUserHistory(userHistories, galleryImages, {
+    VOICES: VOICES, 
+    setUserVoice, 
+    speakMessage
+  });
+  
+  initTTSManager(userHistories);
+  initTTSControls(); // Initialize TTS controls
+  
+  // Show warning if speech synthesis not supported
+  if (!isSpeechSupported()) {
+    addNoticeMessage('Warning: Text-to-speech is not supported in your browser.', null, 'error');
+  }
 });
-initTTSManager(userHistories);
-initTTSControls(); // Initialize TTS controls
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {

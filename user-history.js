@@ -67,13 +67,16 @@ export function showUserHistory(username, displayName) {
   // Add profile content
   const profileInfo = document.createElement('div');
   profileInfo.className = 'profile-info';
-  
+
+  // Check if browser supports speech synthesis
+  const speechSupported = 'speechSynthesis' in window;
+
   // Get voice assignment from history
   let voiceInfo = null;
   if (history) {
     voiceInfo = history.find(item => item.type === 'profile');
   }
-  
+
   if (voiceInfo && voiceInfo.voice) {
     const voiceSection = document.createElement('div');
     voiceSection.className = 'profile-section';
@@ -92,8 +95,11 @@ export function showUserHistory(username, displayName) {
     voiceSelect.id = 'voice-select';
     voiceSelect.className = 'voice-select';
     
-    // Get available voices from tts-manager
-    const availableVoices = ttsManager.VOICES;
+    // Get available voices from browser
+    const availableVoices = speechSupported ? 
+      window.speechSynthesis.getVoices().filter(v => v.lang.startsWith('en')).map(v => v.name) : 
+      ttsManager.VOICES;
+    
     availableVoices.forEach(voice => {
       const option = document.createElement('option');
       option.value = voice;
