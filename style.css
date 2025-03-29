@@ -481,6 +481,86 @@ h1 {
   font-size: 0.9rem;
 }
 
+.history-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-color);
+  margin-bottom: 15px;
+}
+
+.history-tab {
+  padding: 8px 15px;
+  background: transparent;
+  border: none;
+  border-bottom: 3px solid transparent;
+  color: var(--text-light);
+  cursor: pointer;
+  font-size: 1rem;
+  opacity: 0.7;
+  transition: opacity 0.3s, border-color 0.3s;
+}
+
+.history-tab:hover {
+  opacity: 1;
+}
+
+.history-tab.active {
+  border-bottom-color: var(--twitch-purple);
+  opacity: 1;
+  font-weight: 500;
+}
+
+.history-content {
+  display: none;
+  max-height: calc(70vh - 120px);
+  overflow-y: auto;
+}
+
+.history-content.active {
+  display: block;
+}
+
+.history-no-items {
+  color: var(--notice-color);
+  text-align: center;
+  font-style: italic;
+  padding: 20px 0;
+}
+
+.history-image-item {
+  margin-bottom: 15px;
+  padding-bottom: 15px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.history-image-wrapper {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 8px;
+}
+
+.history-image-wrapper img {
+  max-width: 100%;
+  max-height: 200px;
+  border-radius: var(--border-radius);
+  border: 1px solid var(--border-color);
+}
+
+.history-image-prompt {
+  font-style: italic;
+  margin-bottom: 4px;
+  word-break: break-word;
+}
+
+.history-image-time {
+  font-size: 0.8em;
+  color: var(--notice-color);
+}
+
+.history-image-message .message-text {
+  color: #bbb;
+  font-style: italic;
+}
+
 .modal-body .history-message {
     padding: 4px 0;
     border-bottom: 1px solid var(--border-color);
@@ -493,8 +573,6 @@ h1 {
   font-size: 0.7em;
 }
 
-/* Modal message text styling - Keep simple */
 .modal-body .message-text {
-   /* Removed display:block and margin-left to match chat view */
    vertical-align: baseline;
 }

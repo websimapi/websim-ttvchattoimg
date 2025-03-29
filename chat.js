@@ -1,4 +1,5 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES } from './config.js';
+import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
 
 // --- LLM/WebSim Capability Import ---
 // Make sure websim is available in the environment
@@ -37,6 +38,9 @@ const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 // --- Gallery Slideshow Variables ---
 let slideshowInterval = null;
 let currentSlideIndex = 0;
+
+// Initialize user history module with references to our data structures
+initUserHistory(userHistories, galleryImages);
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {
@@ -350,10 +354,22 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   promptSpan.textContent = `"${prompt}"`;
   imageDiv.appendChild(promptSpan);
 
-  // ** NO IMAGE ELEMENT HERE - Image is shown in dedicated areas **
-
   appendToChatBox(imageDiv);
-  // Note: Image messages are not currently added to user history
+  
+  // Store in user history
+  if (!userHistories[username]) {
+    userHistories[username] = [];
+  }
+  userHistories[username].push({ 
+    timestamp, 
+    message: `!img ${prompt}`,
+    type: 'image',
+    imageUrl: imageUrl
+  });
+  // Limit history size per user
+  if (userHistories[username].length > MAX_USER_HISTORY) {
+    userHistories[username].shift(); // Remove oldest message
+  }
 }
 
 // --- Helper function to create an image element with username overlay ---
@@ -474,41 +490,6 @@ chatBox.addEventListener('click', (e) => {
     showUserHistory(username, displayName);
   }
 });
-
-// Show user history modal
-function showUserHistory(username, displayName) {
-  const history = userHistories[username];
-  historyModalTitle.textContent = `Chat History for ${displayName}`;
-  historyModalBody.innerHTML = ''; // Clear previous content
-
-  if (history && history.length > 0) {
-    history.forEach(msg => {
-      const msgDiv = document.createElement('div');
-      msgDiv.className = 'history-message';
-
-      const timestampSpan = document.createElement('span');
-      timestampSpan.className = 'timestamp';
-      timestampSpan.textContent = msg.timestamp;
-      msgDiv.appendChild(timestampSpan);
-
-      const messageSpan = document.createElement('span');
-      messageSpan.className = 'message-text';
-      messageSpan.textContent = `: ${msg.message}`; // Match chat format
-      msgDiv.appendChild(messageSpan);
-
-      historyModalBody.appendChild(msgDiv);
-    });
-  } else {
-    historyModalBody.textContent = 'No message history found for this user in the current session.';
-  }
-
-  historyModalOverlay.classList.add('visible');
-}
-
-// Hide user history modal
-function hideUserHistory() {
-  historyModalOverlay.classList.remove('visible');
-}
 
 // Event listener for closing the modal
 historyModalCloseBtn.addEventListener('click', hideUserHistory);
