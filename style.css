@@ -164,6 +164,53 @@ h1 {
   background: var(--dark-bg);
   min-height: 200px; /* Ensure it has some height even when empty */
   scroll-behavior: smooth;
+  /* Make space for the latest image section */
+  margin-top: 20px;
+}
+
+/* Latest Image Section */
+#latest-image-container {
+    background: var(--dark-bg);
+    border: 1px solid var(--border-color);
+    border-radius: var(--border-radius);
+    padding: 15px;
+    margin-top: 20px; /* Space above chat box */
+    margin-bottom: 0; /* Removed bottom margin, chat box now has top margin */
+    text-align: center; /* Center the content */
+}
+
+#latest-image-container h2 {
+    margin-top: 0;
+    margin-bottom: 10px;
+    font-size: 1.1rem;
+    color: var(--twitch-purple-light);
+    font-weight: 500;
+}
+
+#latest-image-display {
+    min-height: 100px; /* Ensure it has some height for placeholder */
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: var(--medium-bg); /* Background for the display area */
+    border-radius: 4px;
+    padding: 10px;
+}
+
+#latest-image-display p { /* Style for the placeholder text */
+    color: var(--notice-color);
+    font-style: italic;
+    margin: 0;
+}
+
+#latest-image-display img {
+    max-width: 100%; /* Fit within the container */
+    max-height: 250px; /* Limit the height */
+    height: auto;
+    border-radius: var(--border-radius);
+    border: 1px solid var(--border-color);
+    display: block; /* Ensure image behaves as a block */
+    margin: 0 auto; /* Center image if it's smaller than container */
 }
 
 /* Scrollbar Styling */
@@ -257,7 +304,6 @@ h1 {
     border: 1px solid var(--border-color);
     background-color: var(--medium-bg); /* Placeholder bg */
 }
-
 
 /* Chat Notice Styling */
 .chat-notice {

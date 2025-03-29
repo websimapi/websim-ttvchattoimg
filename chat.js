@@ -23,6 +23,9 @@ const historyModalContent = document.getElementById('history-modal-content');
 const historyModalTitle = document.getElementById('history-modal-title');
 const historyModalBody = document.getElementById('history-modal-body');
 const historyModalCloseBtn = document.getElementById('history-modal-close');
+// --- NEW: Reference for the latest image display section ---
+const latestImageDisplay = document.getElementById('latest-image-display');
+// ---------------------------------------------------------
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {
@@ -46,8 +49,8 @@ function setLoadingState(isLoading) {
 }
 
 function updateStatus(message, type = 'info') {
-    statusDiv.textContent = message;
-    statusDiv.className = `status ${type}`; // type can be 'info', 'connected', 'disconnected', 'error'
+  statusDiv.textContent = message;
+  statusDiv.className = `status ${type}`; // type can be 'info', 'connected', 'disconnected', 'error'
 }
 
 function connectToChat() {
@@ -61,6 +64,9 @@ function connectToChat() {
   setLoadingState(true);
   updateStatus(`Connecting to #${channel}...`, 'info');
   chatBox.innerHTML = ''; // Clear chat on new connection
+  // --- NEW: Reset latest image display on new connection ---
+  latestImageDisplay.innerHTML = '<p>No image generated yet. Use !img <prompt> in chat.</p>';
+  // -----------------------------------------------------
   Object.keys(userHistories).forEach(key => delete userHistories[key]); // Clear user histories
 
   // Disconnect previous client if exists
@@ -72,10 +78,10 @@ function connectToChat() {
   // Create new client using the globally available tmi object
   // Ensure tmi is available on the window object
   if (!window.tmi) {
-      console.error("TMI.js library not loaded!");
-      updateStatus('Error: TMI.js library failed to load.', 'error');
-      setLoadingState(false);
-      return;
+    console.error("TMI.js library not loaded!");
+    updateStatus('Error: TMI.js library failed to load.', 'error');
+    setLoadingState(false);
+    return;
   }
 
   client = new window.tmi.Client({ // Use window.tmi
@@ -90,17 +96,17 @@ function connectToChat() {
   // Handle connection
   client.connect()
     .then(() => {
-        // Success is handled by 'connected' event
+      // Success is handled by 'connected' event
     })
     .catch((err) => {
-        console.error('Connection error:', err);
-        // Display a more user-friendly error if possible
-        const errorMessage = typeof err === 'string' ? err : (err.message || 'Unknown connection error');
-        updateStatus(`Failed to connect: ${errorMessage}`, 'error');
-        setLoadingState(false);
-        // Ensure button text is correct after failure
-        connectButtonText.textContent = 'Connect';
-        client = null; // Clear client on failure
+      console.error('Connection error:', err);
+      // Display a more user-friendly error if possible
+      const errorMessage = typeof err === 'string' ? err : (err.message || 'Unknown connection error');
+      updateStatus(`Failed to connect: ${errorMessage}`, 'error');
+      setLoadingState(false);
+      // Ensure button text is correct after failure
+      connectButtonText.textContent = 'Connect';
+      client = null; // Clear client on failure
     });
 
   // Setup event handlers
@@ -118,12 +124,12 @@ function connectToChat() {
     const currentStatus = statusDiv.textContent;
     // Avoid showing 'Disconnected' immediately after a connection failure message
     if (!currentStatus.startsWith('Failed to connect')) {
-        if (reason && reason !== 'Connection closed.') {
-           updateStatus(`Disconnected: ${reason}`, 'disconnected');
-        } else {
-            // Handles cases where disconnect is called manually or connection closes cleanly
-            updateStatus('Disconnected from chat.', 'disconnected');
-        }
+      if (reason && reason !== 'Connection closed.') {
+        updateStatus(`Disconnected: ${reason}`, 'disconnected');
+      } else {
+        // Handles cases where disconnect is called manually or connection closes cleanly
+        updateStatus('Disconnected from chat.', 'disconnected');
+      }
     }
 
     // Reset state
@@ -138,32 +144,31 @@ function connectToChat() {
     // Don't process messages from self (though we aren't sending any yet)
     if (self) return;
 
-    // Use tags['display-name'] or fallback to tags.username
-    const username = tags['username'] || 'anonymous'; // Use login username as key
+    const username = tags['username'] || 'anonymous';
     const displayName = tags['display-name'] || username;
 
-    // Check for the !img command
     if (message.startsWith('!img ')) {
-      const prompt = message.substring(5).trim(); // Extract the prompt after "!img "
+      const prompt = message.substring(5).trim();
 
-      if (prompt && imageGen) { // Ensure prompt is not empty and imageGen is available
-        addNoticeMessage(`Generating image for "${prompt}"...`, channel); // Inform user
+      if (prompt && imageGen) {
+        addNoticeMessage(`Generating image for "${prompt}"...`, channel);
         try {
           const result = await imageGen({ prompt: prompt });
           addImageMessage(username, displayName, prompt, result.url, tags);
-          // Optionally remove the "Generating..." notice or leave it for context
+          // --- NEW: Update the latest image display ---
+          updateLatestImage(result.url, prompt, displayName);
+          // ---------------------------------------------
         } catch (error) {
           console.error('Image generation failed:', error);
           addNoticeMessage(`Failed to generate image for "${prompt}". Error: ${error.message || error}`, channel, 'error');
         }
       } else if (!prompt) {
-          addNoticeMessage(`Usage: !img <your image prompt>`, channel, 'info');
+        addNoticeMessage(`Usage: !img <your image prompt>`, channel, 'info');
       } else {
-          addNoticeMessage(`Image generation feature not available.`, channel, 'error');
-          console.warn('websim.imageGen function not found.');
+        addNoticeMessage(`Image generation feature not available.`, channel, 'error');
+        console.warn('websim.imageGen function not found.');
       }
     } else {
-      // It's a regular chat message
       addChatMessage(username, displayName, message, tags);
     }
   });
@@ -175,16 +180,16 @@ function connectToChat() {
   });
 
   client.on('error', (error) => {
-      console.error("TMI.js Error:", error);
-      const errorMessage = typeof error === 'string' ? error : (error.message || 'Unknown TMI error');
-      updateStatus(`Error: ${errorMessage}`, 'error');
-      // Attempt to gracefully handle potential disconnects caused by errors
-      if (client && client.readyState() !== 'OPEN') {
-            // TMI might automatically try to reconnect, but if it errors and disconnects, update UI
-            setLoadingState(false);
-            connectButtonText.textContent = 'Connect';
-            client = null;
-      }
+    console.error("TMI.js Error:", error);
+    const errorMessage = typeof error === 'string' ? error : (error.message || 'Unknown TMI error');
+    updateStatus(`Error: ${errorMessage}`, 'error');
+    // Attempt to gracefully handle potential disconnects caused by errors
+    if (client && client.readyState() !== 'OPEN') {
+      // TMI might automatically try to reconnect, but if it errors and disconnects, update UI
+      setLoadingState(false);
+      connectButtonText.textContent = 'Connect';
+      client = null;
+    }
   });
 }
 
@@ -193,39 +198,39 @@ function disconnectFromChat() {
     updateStatus('Disconnecting...', 'info');
     // Add a slight delay before actual disconnect to allow status update to render
     setTimeout(() => {
-        client.disconnect()
-          .then(() => {
-            // The 'disconnected' event handler will update the status and button
-            console.log("Disconnect initiated successfully.");
-          })
-          .catch(err => {
-            console.error('Error during disconnect:', err);
-            updateStatus(`Error disconnecting: ${err.message || err}`, 'error');
-            // Ensure state is reset even on error
-            setLoadingState(false);
-            connectButtonText.textContent = 'Connect'; // Assume disconnected
-            client = null;
-          });
+      client.disconnect()
+        .then(() => {
+          // The 'disconnected' event handler will update the status and button
+          console.log("Disconnect initiated successfully.");
+        })
+        .catch(err => {
+          console.error('Error during disconnect:', err);
+          updateStatus(`Error disconnecting: ${err.message || err}`, 'error');
+          // Ensure state is reset even on error
+          setLoadingState(false);
+          connectButtonText.textContent = 'Connect'; // Assume disconnected
+          client = null;
+        });
     }, 100); // 100ms delay
 
   } else {
-      updateStatus('Not connected.', 'info');
-      setLoadingState(false);
-      connectButtonText.textContent = 'Connect';
+    updateStatus('Not connected.', 'info');
+    setLoadingState(false);
+    connectButtonText.textContent = 'Connect';
   }
 }
 
 // Generic function to add an element to the chat box and manage scrolling/limits
 function appendToChatBox(element) {
-    const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50; // 50px tolerance
-    chatBox.appendChild(element);
-    if (isScrolledToBottom) {
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-    // Limit total elements in chatbox
-    while (chatBox.children.length > MAX_MESSAGES) {
-        chatBox.removeChild(chatBox.firstChild);
-    }
+  const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50; // 50px tolerance
+  chatBox.appendChild(element);
+  if (isScrolledToBottom) {
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+  // Limit total elements in chatbox
+  while (chatBox.children.length > MAX_MESSAGES) {
+    chatBox.removeChild(chatBox.firstChild);
+  }
 }
 
 // Function to add standard text messages
@@ -270,7 +275,7 @@ function addChatMessage(username, displayName, message, tags) {
   }
 }
 
-// --- NEW FUNCTION for adding image messages ---
+// Function for adding image messages to the main chat flow
 function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   const imageDiv = document.createElement('div');
   imageDiv.className = 'image-message'; // New class for styling
@@ -313,8 +318,8 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   // Add loading/error handlers for the image
   imgElement.onload = () => {
     // Auto-scroll again if the image loading causes height change
-     const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50;
-     if (isScrolledToBottom) chatBox.scrollTop = chatBox.scrollHeight;
+    const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50;
+    if (isScrolledToBottom) chatBox.scrollTop = chatBox.scrollHeight;
   };
   imgElement.onerror = () => {
     imgElement.alt = 'Failed to load image.';
@@ -325,17 +330,32 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   appendToChatBox(imageDiv);
   // Note: Image messages are not currently added to user history
 }
+
+// --- NEW FUNCTION to update the dedicated latest image section ---
+function updateLatestImage(imageUrl, prompt, username) {
+  latestImageDisplay.innerHTML = ''; // Clear previous content (placeholder or old image)
+
+  const imgElement = document.createElement('img');
+  imgElement.src = imageUrl;
+  imgElement.alt = `Latest generated image by ${username}: ${prompt}`;
+  imgElement.title = `"${prompt}" by ${username}`;
+
+  imgElement.onerror = () => {
+    imgElement.alt = 'Failed to load latest image.';
+    latestImageDisplay.innerHTML = '<p>Error loading the latest image.</p>';
+  };
+
+  latestImageDisplay.appendChild(imgElement);
+}
 // --- END NEW FUNCTION ---
 
-// --- NEW/MODIFIED FUNCTION for notices/feedback ---
+// Function for notices/feedback
 function addNoticeMessage(message, channel = null, type = 'notice') {
-    const noticeDiv = document.createElement('div');
-    noticeDiv.className = `chat-notice ${type}`; // Add type class for potential styling (e.g., 'error', 'info')
-    noticeDiv.textContent = channel ? `[${channel.substring(1)}] ${message}` : message;
-    appendToChatBox(noticeDiv);
+  const noticeDiv = document.createElement('div');
+  noticeDiv.className = `chat-notice ${type}`; // Add type class for potential styling (e.g., 'error', 'info')
+  noticeDiv.textContent = channel ? `[${channel.substring(1)}] ${message}` : message;
+  appendToChatBox(noticeDiv);
 }
-// --- END NOTICE FUNCTION ---
-
 
 // Handle click on usernames in chat
 chatBox.addEventListener('click', (e) => {
@@ -399,3 +419,5 @@ channelInput.addEventListener('keypress', (e) => {
 
 // Initial status
 updateStatus('Enter a channel and click Connect.', 'info');
+// --- NEW: Initial state for latest image display already set in HTML ---
+// latestImageDisplay.innerHTML = '<p>No image generated yet. Use !img <prompt> in chat.</p>';
