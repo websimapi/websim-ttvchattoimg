@@ -1,6 +1,6 @@
 <html>
 <head>
-  <title>Twitch Chat Viewer + AI Images</title>
+  <title>Twitch Chat Viewer</title>
   <link rel="stylesheet" href="style.css">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Load TMI.js globally -->
@@ -8,18 +8,17 @@
   <script type="importmap">
   {
     "imports": {
-      "config": "/config.js",
-      "/websim.js": "/websim.js"
+      "config": "/config.js"
     }
   }
   </script>
 </head>
 <body>
   <div class="container">
-    <h1>Twitch Chat + AI Images</h1>
+    <h1>Twitch Chat Viewer</h1>
 
     <div id="connect-form" class="connect-form">
-      <input type="text" id="channel-input" placeholder="Enter channel name">
+      <input type="text" id="channel-input" placeholder="Enter channel name (!img prompt)">
       <button id="connect-btn">
         <span class="btn-text">Connect</span>
         <span class="loader" style="display: none;"></span>
@@ -28,7 +27,7 @@
 
     <div id="status" class="status">Enter a channel and click Connect.</div>
     <div id="chat-box">
-      <!-- Chat messages will appear here -->
+      <!-- Chat messages and images will appear here -->
     </div>
   </div>
 

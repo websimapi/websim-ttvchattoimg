@@ -14,6 +14,7 @@
   --error-text: #f5d0d5;
   --info-bg: #1f273d;
   --info-text: #d3dff7;
+  --notice-color: #aaa; /* Color for standard notices */
   --border-radius: 6px;
   --font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --transition-speed: 0.2s;
@@ -185,14 +186,23 @@ h1 {
   background-color: #555;
 }
 
-/* Chat Messages */
-.chat-message {
-  padding: 5px 0;
-  word-wrap: break-word;
-  line-height: 1.4;
+/* Base styles for all message types */
+.chat-message, .image-message, .chat-notice {
+    padding: 5px 0;
+    word-wrap: break-word;
+    line-height: 1.4;
 }
 
-.chat-message + .chat-message {
+/* Chat Messages */
+.chat-message + .chat-message,
+.chat-message + .image-message,
+.chat-message + .chat-notice,
+.image-message + .chat-message,
+.image-message + .image-message,
+.image-message + .chat-notice,
+.chat-notice + .chat-message,
+.chat-notice + .image-message,
+.chat-notice + .chat-notice {
   /* Optional: Add space between messages */
   /* margin-top: 2px; */
 }
@@ -223,53 +233,52 @@ h1 {
     vertical-align: baseline;
 }
 
-/* Placeholder / Loading Message */
-.chat-placeholder .placeholder-text {
-    font-style: italic;
-    color: #aaa;
-}
-
-/* Error Message */
-.chat-error-message .error-text {
-    color: var(--error-text);
-    font-weight: bold;
-}
-
 /* Image Message Styling */
-.chat-image-message .image-container {
-    display: block; /* Ensure it takes its own line */
-    margin-top: 5px;
-    margin-left: 10px; /* Indent image slightly */
-}
-
-.chat-image-message .prompt-text {
-    display: block; /* Text above image */
-    font-size: 0.9em;
+.image-message .image-indicator {
+    font-style: italic;
     color: #ccc;
-    margin-bottom: 5px;
+    vertical-align: baseline;
 }
 
-.chat-image-message .generated-image {
-    max-width: 80%; /* Don't let image get too wide */
-    max-height: 300px; /* Limit height */
-    height: auto;
-    border-radius: var(--border-radius);
+.image-message .image-prompt-text {
+    font-style: italic;
+    color: #bbb;
+    vertical-align: baseline;
+    margin-right: 5px;
+}
+
+.chat-image {
+    display: block; /* Image on its own line */
+    max-width: 80%; /* Prevent large images from breaking layout */
+    height: auto; /* Maintain aspect ratio */
+    margin-top: 5px; /* Space above image */
+    margin-left: 20px; /* Indent image slightly */
+    border-radius: 4px;
     border: 1px solid var(--border-color);
-    display: block; /* Prevents extra space below */
-    cursor: pointer; /* Indicate it's clickable */
-    transition: transform 0.2s ease;
+    background-color: var(--medium-bg); /* Placeholder bg */
 }
 
-.chat-image-message .generated-image:hover {
-    transform: scale(1.02); /* Slight zoom on hover */
-}
 
 /* Chat Notice Styling */
 .chat-notice {
     font-style: italic;
-    color: #aaa;
-    padding: 3px 0;
+    color: var(--notice-color);
     font-size: 0.9em;
+}
+/* Specific notice types */
+.chat-notice.error {
+    color: var(--error-text);
+    background-color: rgba(92, 22, 31, 0.3); /* Slight background highlight */
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-style: normal;
+}
+.chat-notice.info {
+    color: var(--info-text);
+    background-color: rgba(31, 39, 61, 0.3); /* Slight background highlight */
+    padding: 2px 5px;
+    border-radius: 3px;
+    font-style: normal;
 }
 
 /* User History Modal */
@@ -362,7 +371,8 @@ h1 {
   font-size: 0.7em;
 }
 
+/* Modal message text styling - Keep simple */
 .modal-body .message-text {
-    display: block; /* Ensure message starts on a new line */
-    margin-left: 5px; /* Indent message slightly */
+   /* Removed display:block and margin-left to match chat view */
+   vertical-align: baseline;
 }
