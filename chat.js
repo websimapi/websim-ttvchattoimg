@@ -1,6 +1,7 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL } from './config.js';
 import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
 import { initImageProcessor, filterPrompt, generateImage } from './image-processor.js';
+import { initDownloadButton, updateDownloadButtonState } from './download-handler.js';
 
 // Store the TMI client globally
 let client = null;
@@ -36,6 +37,7 @@ let currentSlideIndex = 0;
 
 // Initialize user history module with references to our data structures
 initUserHistory(userHistories, galleryImages);
+initDownloadButton(userHistories, galleryImages);
 
 // Initialize image processor
 initImageProcessor();
@@ -86,6 +88,7 @@ function connectToChat() {
   // --- Reset image sections on new connection ---
   latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
   galleryImages = [];
+  updateDownloadButtonState([]); // Disable button when starting new connection
   updateGalleryDisplay(); // Clears gallery and shows placeholder
   // --------------------------------------------
   Object.keys(userHistories).forEach(key => delete userHistories[key]); // Clear user histories
@@ -160,6 +163,7 @@ function connectToChat() {
     // Clear image displays on disconnect
     latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
     galleryImages = [];
+    updateDownloadButtonState(galleryImages);
     updateGalleryDisplay();
 
   });
@@ -226,6 +230,7 @@ function connectToChat() {
             
             // Limit gallery size
             galleryImages = galleryImages.slice(0, MAX_GALLERY_IMAGES);
+            updateDownloadButtonState(galleryImages);
             updateGalleryDisplay();
           }
         } catch (error) {
@@ -259,6 +264,7 @@ function connectToChat() {
       // Clear image displays on error/disconnect
       latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
       galleryImages = [];
+      updateDownloadButtonState(galleryImages);
       updateGalleryDisplay();
     }
   });
@@ -290,6 +296,7 @@ function disconnectFromChat() {
             slideshowInterval = null;
           }
           galleryImages = [];
+          updateDownloadButtonState(galleryImages);
           updateGalleryDisplay();
         });
     }, 100); // 100ms delay
@@ -490,6 +497,8 @@ function updateGalleryDisplay() {
     currentSlideIndex = 0;
     startSlideshow();
   }
+  // Update download button state
+  updateDownloadButtonState(galleryImages);
 }
 
 // --- Function to start the slideshow ---
@@ -558,4 +567,5 @@ channelInput.addEventListener('keypress', (e) => {
 // Initial setup
 updateStatus('Enter a channel and click Connect.', 'info');
 latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+updateDownloadButtonState(galleryImages);
 updateGalleryDisplay(); // Set initial gallery placeholder
