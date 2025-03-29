@@ -1,0 +1,1 @@
+export const MAX_MESSAGES = 200; // Maximum number of messages to keep in the chat box

@@ -1,0 +1,217 @@
+/* General Styles */
+:root {
+  --twitch-purple: #9147ff;
+  --twitch-purple-light: #a774ff;
+  --dark-bg: #18181b;
+  --medium-bg: #1f1f23;
+  --light-bg: #f0f0f0;
+  --text-light: #efeff1;
+  --text-dark: #111;
+  --border-color: #333;
+  --success-bg: #0e3d14;
+  --success-text: #d1f7d8;
+  --error-bg: #5c161f;
+  --error-text: #f5d0d5;
+  --info-bg: #1f273d;
+  --info-text: #d3dff7;
+  --border-radius: 6px;
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --transition-speed: 0.2s;
+}
+
+@supports (font-variation-settings: normal) {
+  :root { font-family: 'Inter var', sans-serif; }
+}
+
+body {
+  font-family: var(--font-family);
+  margin: 0;
+  padding: 0;
+  background: var(--dark-bg);
+  color: var(--text-light);
+  line-height: 1.6;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  box-sizing: border-box;
+}
+
+.container {
+  width: 90%;
+  max-width: 600px;
+  background: var(--medium-bg);
+  padding: 25px;
+  border-radius: var(--border-radius);
+  box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+  display: flex;
+  flex-direction: column;
+  max-height: 90vh;
+  box-sizing: border-box;
+}
+
+h1 {
+  text-align: center;
+  margin-top: 0;
+  margin-bottom: 20px;
+  color: var(--twitch-purple);
+  font-weight: 600;
+}
+
+/* Connect Form */
+.connect-form {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+#channel-input {
+  flex-grow: 1;
+  padding: 10px 12px;
+  font-size: 1rem;
+  border: 1px solid var(--border-color);
+  background: var(--dark-bg);
+  color: var(--text-light);
+  border-radius: var(--border-radius);
+  transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
+}
+
+#channel-input:focus {
+  outline: none;
+  border-color: var(--twitch-purple);
+  box-shadow: 0 0 0 3px rgba(145, 71, 255, 0.3);
+}
+
+#connect-btn {
+  padding: 10px 18px;
+  font-size: 1rem;
+  font-weight: 500;
+  background: var(--twitch-purple);
+  color: white;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-speed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 100px; /* Ensure button size stays consistent */
+}
+
+#connect-btn:hover:not(:disabled) {
+  background: var(--twitch-purple-light);
+}
+
+#connect-btn:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+}
+
+#connect-btn .btn-text {
+  display: inline-block;
+}
+
+#connect-btn .loader {
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  border-radius: 50%;
+  border-top: 3px solid #fff;
+  width: 18px;
+  height: 18px;
+  animation: spin 1s linear infinite;
+  margin-left: 8px; /* Add space if text is also present */
+}
+
+@keyframes spin {
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
+}
+
+/* Status */
+.status {
+  margin-bottom: 15px;
+  padding: 10px 15px;
+  border-radius: var(--border-radius);
+  font-size: 0.9rem;
+  background: var(--info-bg);
+  color: var(--info-text);
+  text-align: center;
+}
+
+.status.connected {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.status.disconnected {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.status.error {
+    background: var(--error-bg);
+    color: var(--error-text);
+}
+
+
+/* Chat Box */
+#chat-box {
+  flex-grow: 1;
+  overflow-y: auto;
+  border: 1px solid var(--border-color);
+  border-radius: var(--border-radius);
+  padding: 15px;
+  background: var(--dark-bg);
+  min-height: 200px; /* Ensure it has some height even when empty */
+  scroll-behavior: smooth;
+}
+
+/* Scrollbar Styling */
+#chat-box::-webkit-scrollbar {
+  width: 8px;
+}
+
+#chat-box::-webkit-scrollbar-track {
+  background: var(--medium-bg);
+  border-radius: var(--border-radius);
+}
+
+#chat-box::-webkit-scrollbar-thumb {
+  background-color: var(--border-color);
+  border-radius: var(--border-radius);
+  border: 2px solid var(--medium-bg);
+}
+
+#chat-box::-webkit-scrollbar-thumb:hover {
+  background-color: #555;
+}
+
+/* Chat Messages */
+.chat-message {
+  padding: 5px 0;
+  word-wrap: break-word;
+  line-height: 1.4;
+}
+
+.chat-message + .chat-message {
+  /* Optional: Add space between messages */
+  /* margin-top: 2px; */
+}
+
+.timestamp {
+  color: #888;
+  font-size: 0.75em;
+  margin-right: 6px;
+  display: inline-block; /* Ensures it stays on the same line */
+  vertical-align: baseline;
+}
+
+.username {
+  font-weight: 700;
+  margin-right: 5px;
+  color: var(--twitch-purple-light); /* Default color */
+  vertical-align: baseline;
+}
+
+.message-text {
+    vertical-align: baseline;
+}
