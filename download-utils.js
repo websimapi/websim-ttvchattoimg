@@ -41,12 +41,46 @@ export async function downloadAllContent(galleryImages, userHistories) {
     // Add all images
     const fetchPromises = galleryImages.map(async (img, index) => {
       try {
-        const response = await fetch(img.url);
+        // Try with original URL first
+        let response = await fetch(img.url);
+        
+        // If CORS error or other failure, try alternate proxies
+        if (!response.ok) {
+          console.log(`Trying CORS proxy for image ${index+1}`);
+          // Try CORS proxies as fallbacks (multiple options)
+          const corsProxies = [
+            `https://corsproxy.io/?${encodeURIComponent(img.url)}`,
+            `https://cors-anywhere.herokuapp.com/${img.url}`,
+            `https://api.allorigins.win/raw?url=${encodeURIComponent(img.url)}`
+          ];
+          
+          for (const proxyUrl of corsProxies) {
+            try {
+              response = await fetch(proxyUrl);
+              if (response.ok) {
+                console.log(`Successfully retrieved image via proxy: ${proxyUrl}`);
+                break;
+              }
+            } catch (proxyError) {
+              console.warn(`Proxy fetch failed: ${proxyError.message}`);
+              // Continue to next proxy
+            }
+          }
+        }
+        
+        // If still not OK after trying proxies, throw error
         if (!response.ok) throw new Error(`Failed to fetch image: ${response.status}`);
         
         const blob = await response.blob();
+        
+        // Verify we got valid image data
+        if (blob.size < 100) {
+          throw new Error(`Retrieved image is too small (${blob.size} bytes)`);
+        }
+        
         // Use descriptive filenames with index to ensure uniqueness
-        const filename = `image_${index+1}_${img.username.replace(/[^a-z0-9]/gi, '_')}.png`;
+        const safeUsername = img.username.replace(/[^a-z0-9]/gi, '_').substring(0, 20);
+        const filename = `image_${index+1}_${safeUsername}.png`;
         
         imgFolder.file(filename, blob);
         
@@ -62,6 +96,15 @@ export async function downloadAllContent(galleryImages, userHistories) {
         return true;
       } catch (error) {
         console.error(`Error processing image ${index}:`, error);
+        // Add error info file instead of failing the whole download
+        const errorFilename = `image_${index+1}_error.txt`;
+        imgFolder.file(errorFilename, 
+          `Error downloading image:\n` +
+          `URL: ${img.url}\n` +
+          `Prompt: "${img.prompt}"\n` +
+          `User: ${img.username}\n` +
+          `Error: ${error.message || "Unknown error"}\n`
+        );
         return false;
       }
     });
