@@ -613,3 +613,38 @@ h1 {
 .test-voice-btn:hover {
   background-color: var(--twitch-purple-light);
 }
+
+/* TTS Control Styles */
+#tts-control {
+  position: absolute;
+  top: 20px;
+  right: 20px;
+  z-index: 10;
+}
+
+#tts-toggle {
+  background-color: var(--twitch-purple);
+  color: white;
+  border: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  cursor: pointer;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  transition: background-color var(--transition-speed);
+  box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+}
+
+#tts-toggle:hover {
+  background-color: var(--twitch-purple-light);
+}
+
+#tts-toggle.muted {
+  background-color: #666;
+}
+
+#tts-toggle.muted:hover {
+  background-color: #888;
+}

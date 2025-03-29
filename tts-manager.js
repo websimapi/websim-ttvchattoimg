@@ -20,6 +20,11 @@ const userVoices = {};
 // Initialize with reference to user histories
 let userHistories = {};
 
+// TTS Queue System
+let ttsQueue = [];
+let isSpeaking = false;
+let ttsMuted = false; // Global TTS mute state
+
 // Function to initialize with data structure references
 export function initTTSManager(histories) {
   userHistories = histories;
@@ -29,6 +34,12 @@ export function initTTSManager(histories) {
     const savedVoices = localStorage.getItem('twitchChatUserVoices');
     if (savedVoices) {
       Object.assign(userVoices, JSON.parse(savedVoices));
+    }
+    
+    // Load TTS mute state
+    const savedMuteState = localStorage.getItem('twitchChatTTSMuted');
+    if (savedMuteState !== null) {
+      ttsMuted = JSON.parse(savedMuteState);
     }
   } catch (err) {
     console.error('Error loading saved voice assignments:', err);
@@ -76,20 +87,77 @@ export function speakMessage(message, username) {
     assignVoiceToUser(username);
   }
   
+  // Add to queue instead of speaking immediately
+  ttsQueue.push({ message, username });
+  
+  // Start processing queue if not already speaking
+  if (!isSpeaking && !ttsMuted) {
+    processQueue();
+  }
+}
+
+// Process the TTS queue
+function processQueue() {
+  if (ttsQueue.length === 0 || ttsMuted) {
+    isSpeaking = false;
+    return;
+  }
+  
+  isSpeaking = true;
+  const item = ttsQueue.shift();
+  
   // Use Web Speech API for TTS
-  const utterance = new SpeechSynthesisUtterance(message);
+  const utterance = new SpeechSynthesisUtterance(item.message);
   
   // Try to find a voice that matches the assigned voice name
   const voices = window.speechSynthesis.getVoices();
   const matchingVoice = voices.find(v => 
-    v.name.includes(userVoices[username].split('-')[2].replace('Neural', ''))
+    v.name.includes(userVoices[item.username].split('-')[2].replace('Neural', ''))
   );
   
   if (matchingVoice) {
     utterance.voice = matchingVoice;
   }
   
+  // When speech ends, process next item in queue
+  utterance.onend = () => {
+    processQueue();
+  };
+  
+  utterance.onerror = (e) => {
+    console.error('TTS error:', e);
+    processQueue(); // Continue with next item even if there's an error
+  };
+  
   window.speechSynthesis.speak(utterance);
+}
+
+// Toggle TTS on/off
+export function toggleTTS() {
+  ttsMuted = !ttsMuted;
+  
+  // Save state to localStorage
+  try {
+    localStorage.setItem('twitchChatTTSMuted', JSON.stringify(ttsMuted));
+  } catch (err) {
+    console.error('Error saving TTS mute state:', err);
+  }
+  
+  if (ttsMuted) {
+    // Cancel any ongoing speech
+    window.speechSynthesis.cancel();
+    isSpeaking = false;
+  } else if (ttsQueue.length > 0) {
+    // Resume processing if there are items in queue
+    processQueue();
+  }
+  
+  return ttsMuted;
+}
+
+// Check if TTS is currently muted
+export function isTTSMuted() {
+  return ttsMuted;
 }
 
 // Add voice information to user history data structure
