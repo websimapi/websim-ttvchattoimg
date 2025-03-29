@@ -42,13 +42,13 @@ let slideshowInterval = null;
 let currentSlideIndex = 0;
 
 // Initialize user history and TTS manager with references to our data structures
-initUserHistory(userHistories, galleryImages);
-
-// Initialize TTS
-document.addEventListener('DOMContentLoaded', () => {
-  initTTSManager(userHistories);
-  initTTSControls(); // Initialize TTS controls
+const VOICES = initUserHistory(userHistories, galleryImages, {
+  VOICES, 
+  setUserVoice, 
+  speakMessage
 });
+initTTSManager(userHistories);
+initTTSControls(); // Initialize TTS controls
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {

@@ -590,14 +590,44 @@ h1 {
 
 .profile-section h3 {
   margin-top: 0;
-  margin-bottom: 10px;
+  margin-bottom: 15px;
   font-size: 1.1rem;
   color: var(--twitch-purple-light);
 }
 
-.profile-value {
-  font-size: 1rem;
+.voice-select-container {
+  margin-bottom: 15px;
+  position: relative;
+}
+
+.voice-select-container label {
+  display: block;
+  margin-bottom: 5px;
+  font-size: 0.9rem;
+}
+
+.voice-select {
+  width: 100%;
+  padding: 8px;
+  border-radius: var(--border-radius);
+  background-color: var(--dark-bg);
+  color: var(--text-light);
+  border: 1px solid var(--border-color);
+  font-family: var(--font-family);
   margin-bottom: 10px;
+}
+
+.voice-update-notification {
+  position: absolute;
+  right: 0;
+  top: 0;
+  background-color: var(--success-bg);
+  color: var(--success-text);
+  padding: 3px 8px;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  opacity: 1;
+  transition: opacity 0.5s ease;
 }
 
 .test-voice-btn {
@@ -612,6 +642,11 @@ h1 {
 
 .test-voice-btn:hover {
   background-color: var(--twitch-purple-light);
+}
+
+.profile-value {
+  font-size: 1rem;
+  margin-bottom: 10px;
 }
 
 /* TTS Control Styles */
@@ -647,31 +682,4 @@ h1 {
 
 #tts-toggle.muted:hover {
   background-color: #888;
-}
-
-.voice-selector {
-  display: block;
-  width: 100%;
-  padding: 8px;
-  margin: 10px 0;
-  background-color: var(--dark-bg);
-  color: var(--text-light);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius);
-}
-
-.change-voice-btn {
-  background-color: var(--twitch-purple);
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: var(--border-radius);
-  cursor: pointer;
-  transition: background-color var(--transition-speed);
-  margin-right: 8px;
-  margin-bottom: 8px;
-}
-
-.change-voice-btn:hover {
-  background-color: var(--twitch-purple-light);
 }

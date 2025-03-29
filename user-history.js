@@ -8,11 +8,13 @@ const historyModalBody = document.getElementById('history-modal-body');
 // External references that will be needed
 let userHistories = {};
 let galleryImages = [];
+let ttsManager = null; // Reference to tts-manager functions
 
 // Function to initialize with references to the data structures
-export function initUserHistory(histories, images) {
+export function initUserHistory(histories, images, ttsMgr) {
   userHistories = histories;
   galleryImages = images;
+  ttsManager = ttsMgr;
 }
 
 // Show user history modal
@@ -62,59 +64,64 @@ export function showUserHistory(username, displayName) {
   historyModalBody.appendChild(imagesContent);
   historyModalBody.appendChild(profileContent);
   
-  // Import modules dynamically to avoid circular dependencies
-  Promise.all([
-    import('./tts-manager.js'),
-    import('./tts-voices.js')
-  ]).then(([ttsManager, ttsVoices]) => {
-    // Add profile content
-    const profileInfo = document.createElement('div');
-    profileInfo.className = 'profile-info';
-    
-    // Voice section
+  // Add profile content
+  const profileInfo = document.createElement('div');
+  profileInfo.className = 'profile-info';
+  
+  // Get voice assignment from history
+  let voiceInfo = null;
+  if (history) {
+    voiceInfo = history.find(item => item.type === 'profile');
+  }
+  
+  if (voiceInfo && voiceInfo.voice) {
     const voiceSection = document.createElement('div');
     voiceSection.className = 'profile-section';
     
     const voiceTitle = document.createElement('h3');
-    voiceTitle.textContent = 'Assigned Voice';
+    voiceTitle.textContent = 'Voice Settings';
     
-    const voiceValue = document.createElement('div');
-    voiceValue.className = 'profile-value';
+    const voiceSelectContainer = document.createElement('div');
+    voiceSelectContainer.className = 'voice-select-container';
     
-    // Check for voice info
-    let currentVoice = ttsManager.getUserVoice(username);
-    if (!currentVoice) {
-      currentVoice = ttsManager.assignVoiceToUser(username);
-      ttsManager.addVoiceToUserHistory(username);
-    }
+    const voiceLabel = document.createElement('label');
+    voiceLabel.htmlFor = 'voice-select';
+    voiceLabel.textContent = 'Choose voice:';
     
-    voiceValue.textContent = currentVoice || 'No voice assigned';
+    const voiceSelect = document.createElement('select');
+    voiceSelect.id = 'voice-select';
+    voiceSelect.className = 'voice-select';
     
-    // Add voice selector
-    const voiceSelector = document.createElement('select');
-    voiceSelector.className = 'voice-selector';
-    voiceSelector.id = 'voice-selector';
-    
-    const voices = ttsManager.getAvailableVoices();
-    voices.forEach(voice => {
+    // Get available voices from tts-manager
+    const availableVoices = ttsManager.VOICES;
+    availableVoices.forEach(voice => {
       const option = document.createElement('option');
       option.value = voice;
       option.textContent = voice;
-      if (voice === currentVoice) {
+      // Set selected if it's the user's current voice
+      if (voice === voiceInfo.voice) {
         option.selected = true;
       }
-      voiceSelector.appendChild(option);
+      voiceSelect.appendChild(option);
     });
     
-    const changeButton = document.createElement('button');
-    changeButton.className = 'change-voice-btn';
-    changeButton.textContent = 'Change Voice';
-    changeButton.onclick = () => {
-      const selectedVoice = voiceSelector.value;
-      ttsManager.setUserVoice(username, selectedVoice);
-      voiceValue.textContent = selectedVoice;
-      ttsManager.speakMessage(`Voice changed to ${selectedVoice}`, username);
-    };
+    // Add change event handler
+    voiceSelect.addEventListener('change', () => {
+      const newVoice = voiceSelect.value;
+      ttsManager.setUserVoice(username, newVoice);
+      // Update UI to show success
+      const notification = document.createElement('div');
+      notification.className = 'voice-update-notification';
+      notification.textContent = 'Voice updated!';
+      voiceSelectContainer.appendChild(notification);
+      setTimeout(() => {
+        notification.style.opacity = '0';
+        setTimeout(() => notification.remove(), 500);
+      }, 2000);
+    });
+    
+    voiceSelectContainer.appendChild(voiceLabel);
+    voiceSelectContainer.appendChild(voiceSelect);
     
     const testButton = document.createElement('button');
     testButton.className = 'test-voice-btn';
@@ -124,19 +131,17 @@ export function showUserHistory(username, displayName) {
     };
     
     voiceSection.appendChild(voiceTitle);
-    voiceSection.appendChild(voiceValue);
-    voiceSection.appendChild(voiceSelector);
-    voiceSection.appendChild(changeButton);
+    voiceSection.appendChild(voiceSelectContainer);
     voiceSection.appendChild(testButton);
     profileInfo.appendChild(voiceSection);
-    
-    profileContent.appendChild(profileInfo);
-  }).catch(err => {
-    console.error('Error loading TTS modules:', err);
-    const errorMsg = document.createElement('p');
-    errorMsg.textContent = 'Error loading voice options';
-    profileContent.appendChild(errorMsg);
-  });
+  } else {
+    const noProfile = document.createElement('p');
+    noProfile.className = 'history-no-items';
+    noProfile.textContent = 'No profile information available for this user.';
+    profileInfo.appendChild(noProfile);
+  }
+  
+  profileContent.appendChild(profileInfo);
   
   // Add chat history
   if (history && history.length > 0) {

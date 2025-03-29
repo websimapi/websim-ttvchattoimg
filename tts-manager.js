@@ -1,5 +1,18 @@
 import { initUserHistory } from './user-history.js';
-import { DEFAULT_VOICES, findMatchingBrowserVoice, hashString } from './tts-voices.js';
+
+// Available voices for assignment
+export const VOICES = [
+  'en-US-AriaNeural',
+  'en-US-GuyNeural',
+  'en-US-JennyNeural',
+  'en-US-RogerNeural',
+  'en-GB-SoniaNeural',
+  'en-GB-RyanNeural',
+  'en-AU-NatashaNeural',
+  'en-AU-WilliamNeural',
+  'en-IN-NeerjaNeural',
+  'en-IN-PrabhatNeural'
+];
 
 // Store user voice assignments
 const userVoices = {};
@@ -11,7 +24,6 @@ let userHistories = {};
 let ttsQueue = [];
 let isSpeaking = false;
 let ttsMuted = false; // Global TTS mute state
-let voicesLoaded = false;
 
 // Function to initialize with data structure references
 export function initTTSManager(histories) {
@@ -32,42 +44,14 @@ export function initTTSManager(histories) {
   } catch (err) {
     console.error('Error loading saved voice assignments:', err);
   }
-  
-  // Ensure browser voices are loaded
-  ensureVoicesLoaded();
-}
-
-// Make sure browser voices are loaded
-function ensureVoicesLoaded() {
-  if (typeof window.speechSynthesis === 'undefined') {
-    console.error('Speech synthesis not supported in this browser');
-    return;
-  }
-
-  // Check if voices are already loaded
-  let voices = window.speechSynthesis.getVoices();
-  if (voices.length > 0) {
-    voicesLoaded = true;
-    return;
-  }
-
-  // If voices aren't loaded yet, set up event listener
-  window.speechSynthesis.onvoiceschanged = () => {
-    voices = window.speechSynthesis.getVoices();
-    console.log(`Loaded ${voices.length} browser voices`);
-    voicesLoaded = true;
-  };
-  
-  // Force load voices
-  window.speechSynthesis.getVoices();
 }
 
 // Assign a voice to a user if they don't have one
 export function assignVoiceToUser(username) {
   if (!userVoices[username]) {
     // Use username as a seed to get a consistent voice for the same user
-    const voiceIndex = Math.abs(hashString(username) % DEFAULT_VOICES.length);
-    userVoices[username] = DEFAULT_VOICES[voiceIndex];
+    const voiceIndex = Math.abs(hashString(username) % VOICES.length);
+    userVoices[username] = VOICES[voiceIndex];
     
     // Save to localStorage
     try {
@@ -81,9 +65,40 @@ export function assignVoiceToUser(username) {
   return false; // Already had a voice
 }
 
+// Assign a specific voice to a user
+export function setUserVoice(username, voiceName) {
+  if (VOICES.includes(voiceName)) {
+    userVoices[username] = voiceName;
+    
+    // Save to localStorage
+    try {
+      localStorage.setItem('twitchChatUserVoices', JSON.stringify(userVoices));
+    } catch (err) {
+      console.error('Error saving voice assignments:', err);
+    }
+    
+    // Update user history profile
+    addVoiceToUserHistory(username, true);
+    
+    return true;
+  }
+  return false;
+}
+
 // Get a user's assigned voice
 export function getUserVoice(username) {
   return userVoices[username] || null;
+}
+
+// Simple string hash function for deterministic voice assignment
+function hashString(str) {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    const char = str.charCodeAt(i);
+    hash = ((hash << 5) - hash) + char;
+    hash = hash & hash; // Convert to 32bit integer
+  }
+  return hash;
 }
 
 // Speak a message using a user's assigned voice
@@ -115,11 +130,13 @@ function processQueue() {
   const utterance = new SpeechSynthesisUtterance(item.message);
   
   // Try to find a voice that matches the assigned voice name
-  if (voicesLoaded) {
-    const matchingVoice = findMatchingBrowserVoice(userVoices[item.username]);
-    if (matchingVoice) {
-      utterance.voice = matchingVoice;
-    }
+  const voices = window.speechSynthesis.getVoices();
+  const matchingVoice = voices.find(v => 
+    v.name.includes(userVoices[item.username].split('-')[2].replace('Neural', ''))
+  );
+  
+  if (matchingVoice) {
+    utterance.voice = matchingVoice;
   }
   
   // When speech ends, process next item in queue
@@ -132,12 +149,7 @@ function processQueue() {
     processQueue(); // Continue with next item even if there's an error
   };
   
-  try {
-    window.speechSynthesis.speak(utterance);
-  } catch (err) {
-    console.error('Error speaking:', err);
-    processQueue(); // Continue with next item if there's an error
-  }
+  window.speechSynthesis.speak(utterance);
 }
 
 // Toggle TTS on/off
@@ -168,43 +180,8 @@ export function isTTSMuted() {
   return ttsMuted;
 }
 
-// Get all available voices
-export function getAvailableVoices() {
-  return [...DEFAULT_VOICES];
-}
-
-// Set a specific voice for a user
-export function setUserVoice(username, voice) {
-  if (DEFAULT_VOICES.includes(voice)) {
-    userVoices[username] = voice;
-    
-    // Save to localStorage
-    try {
-      localStorage.setItem('twitchChatUserVoices', JSON.stringify(userVoices));
-    } catch (err) {
-      console.error('Error saving voice assignments:', err);
-    }
-    
-    // Update user history
-    if (userHistories[username]) {
-      const profileEntry = userHistories[username].find(entry => entry.type === 'profile');
-      if (profileEntry) {
-        profileEntry.voice = voice;
-      } else {
-        userHistories[username].push({
-          type: 'profile',
-          voice: voice
-        });
-      }
-    }
-    
-    return true;
-  }
-  return false;
-}
-
 // Add voice information to user history data structure
-export function addVoiceToUserHistory(username) {
+export function addVoiceToUserHistory(username, forceUpdate = false) {
   if (!userHistories[username]) {
     userHistories[username] = [];
   }
@@ -213,13 +190,18 @@ export function addVoiceToUserHistory(username) {
     assignVoiceToUser(username);
   }
   
-  // Store voice info in history profile if it's not already there
-  const hasVoiceInfo = userHistories[username].some(entry => entry.type === 'profile');
-  if (!hasVoiceInfo) {
+  // Store voice info in history profile if it's not already there or force update
+  const voiceInfoIndex = userHistories[username].findIndex(entry => entry.type === 'profile');
+  
+  if (voiceInfoIndex === -1) {
+    // No profile entry exists, add one
     userHistories[username].push({
       type: 'profile',
       voice: userVoices[username]
     });
+  } else if (forceUpdate) {
+    // Update existing profile entry
+    userHistories[username][voiceInfoIndex].voice = userVoices[username];
   }
 }
 
