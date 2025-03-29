@@ -1,6 +1,7 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL } from './config.js';
 import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
 import { initImageProcessor, filterPrompt, generateImage } from './image-processor.js';
+import { downloadGalleryImages } from './download-utils.js';
 
 // Store the TMI client globally
 let client = null;
@@ -24,6 +25,7 @@ const historyModalCloseBtn = document.getElementById('history-modal-close');
 const latestImageDisplay = document.getElementById('latest-image-display');
 // --- UPDATED: References for the image gallery slideshow ---
 const imageGalleryDisplay = document.getElementById('image-gallery-display');
+const downloadGalleryBtn = document.getElementById('download-gallery-btn');
 // -------------------------------------------
 
 // --- Constants ---
@@ -462,11 +464,15 @@ function updateGalleryDisplay() {
     slideshowInterval = null;
   }
 
-  // If no images, show placeholder
+  // If no images, show placeholder and disable download button
   if (galleryImages.length === 0) {
     imageGalleryDisplay.innerHTML = PLACEHOLDER_GALLERY;
+    downloadGalleryBtn.disabled = true;
     return;
   }
+  
+  // Enable download button when we have images
+  downloadGalleryBtn.disabled = false;
 
   // Create counter element
   const counter = document.createElement('div');
@@ -553,6 +559,11 @@ channelInput.addEventListener('keypress', (e) => {
   if (e.key === 'Enter' && !connectButton.disabled) {
     connectButton.click();
   }
+});
+
+// Add event listener for download button
+downloadGalleryBtn.addEventListener('click', () => {
+  downloadGalleryImages(galleryImages);
 });
 
 // Initial setup

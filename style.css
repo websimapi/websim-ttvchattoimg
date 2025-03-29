@@ -609,3 +609,35 @@ h1 {
 .modal-body .message-text {
    vertical-align: baseline;
 }
+
+/* Download Button Styles */
+#download-gallery-btn {
+  background-color: var(--twitch-purple);
+  color: white;
+  border: none;
+  border-radius: var(--border-radius);
+  padding: 6px 12px;
+  font-size: 0.9rem;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: background-color 0.2s ease;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#download-gallery-btn:hover {
+  background-color: var(--twitch-purple-light);
+}
+
+#download-gallery-btn:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+}
+
+#download-gallery-btn svg {
+  margin-right: 5px;
+  width: 16px;
+  height: 16px;
+}
