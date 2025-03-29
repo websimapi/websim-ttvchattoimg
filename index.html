@@ -2,8 +2,6 @@
 <head>
   <title>Twitch Chat Viewer</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://rsms.me/">
-  <link rel="stylesheet" href="https://rsms.me/inter/inter.css"> 
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- Load TMI.js globally -->
   <script src="/tmi.js"></script>
@@ -17,22 +15,36 @@
 </head>
 <body>
   <div class="container">
-    <h1>Twitch Chat</h1> 
+    <h1>Twitch Chat Viewer</h1>
 
-    <div class="connect-form"> 
-      <input type="text" id="channel-input" placeholder="Channel Name"> 
+    <div id="connect-form" class="connect-form">
+      <input type="text" id="channel-input" placeholder="Enter channel name">
       <button id="connect-btn">
         <span class="btn-text">Connect</span>
-        <span class="loader"></span> 
+        <span class="loader" style="display: none;"></span>
       </button>
     </div>
 
-    <div id="status" class="status">Enter a Twitch channel and click Connect.</div>
+    <div id="status" class="status">Enter a channel and click Connect.</div>
     <div id="chat-box">
       <!-- Chat messages will appear here -->
     </div>
   </div>
 
+  <!-- User History Modal -->
+  <div id="history-modal-overlay" class="modal-overlay">
+    <div id="history-modal-content" class="modal-content">
+      <div class="modal-header">
+        <h2 id="history-modal-title">User Chat History</h2>
+        <button id="history-modal-close" class="modal-close-btn">&times;</button>
+      </div>
+      <div id="history-modal-body" class="modal-body">
+        <!-- History messages will be loaded here -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Load chat.js after tmi.js -->
   <script type="module" src="chat.js"></script>
 <script defer src="https://static.cloudflareinsights.com/beacon.min.js/v8c78df7c7c0f484497ecbca7046644da1771523124516" integrity="sha512-8DS7rgIrAmghBFwoOTujcf6D9rXvH8xm8JQ1Ja01h9QX8EzXldiszufYa4IFfKdLUKTTrnSFXLDkUEOTrZQ8Qg==" data-cf-beacon='{"version":"2024.11.0","token":"4c6229722a6346bc8eb5cb0e5eae5d41","server_timing":{"name":{"cfCacheStatus":true,"cfEdge":true,"cfExtPri":true,"cfL4":true,"cfOrigin":true,"cfSpeedBrain":true},"location_startswith":null}}' crossorigin="anonymous"></script>
 </body>

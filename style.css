@@ -15,13 +15,18 @@
   --info-bg: #1f273d;
   --info-text: #d3dff7;
   --border-radius: 6px;
-  --font-family: 'Inter var', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
   --transition-speed: 0.2s;
+}
+
+@supports (font-variation-settings: normal) {
+  :root { font-family: 'Inter var', sans-serif; }
 }
 
 body {
   font-family: var(--font-family);
   margin: 0;
+  padding: 0;
   background: var(--dark-bg);
   color: var(--text-light);
   line-height: 1.6;
@@ -30,14 +35,13 @@ body {
   align-items: center;
   min-height: 100vh;
   box-sizing: border-box;
-  padding: 10px;
 }
 
 .container {
-  width: 100%;
+  width: 90%;
   max-width: 600px;
   background: var(--medium-bg);
-  padding: 20px;
+  padding: 25px;
   border-radius: var(--border-radius);
   box-shadow: 0 5px 15px rgba(0,0,0,0.3);
   display: flex;
@@ -48,10 +52,10 @@ body {
 
 h1 {
   text-align: center;
-  margin: 0 0 20px;
+  margin-top: 0;
+  margin-bottom: 20px;
   color: var(--twitch-purple);
   font-weight: 600;
-  font-size: 1.5rem;
 }
 
 /* Connect Form */
@@ -59,22 +63,6 @@ h1 {
   display: flex;
   gap: 10px;
   margin-bottom: 15px;
-}
-
-.input-field {
-  padding: 10px 12px;
-  font-size: 1rem;
-  border: 1px solid var(--border-color);
-  background: var(--dark-bg);
-  color: var(--text-light);
-  border-radius: var(--border-radius);
-  transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
-}
-
-.input-field:focus {
-  outline: none;
-  border-color: var(--twitch-purple);
-  box-shadow: 0 0 0 3px rgba(145, 71, 255, 0.3);
 }
 
 #channel-input {
@@ -88,31 +76,10 @@ h1 {
   transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
 }
 
-.button {
-  padding: 10px 18px;
-  font-size: 1rem;
-  font-weight: 500;
-  background: var(--twitch-purple);
-  color: white;
-  border: none;
-  border-radius: var(--border-radius);
-  cursor: pointer;
-  transition: background-color var(--transition-speed);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  min-width: 110px;
-  text-align: center;
-}
-
-.button:hover:not(:disabled) {
-  background: var(--twitch-purple-light);
-}
-
-.button:disabled {
-  background-color: #555;
-  cursor: not-allowed;
+#channel-input:focus {
+  outline: none;
+  border-color: var(--twitch-purple);
+  box-shadow: 0 0 0 3px rgba(145, 71, 255, 0.3);
 }
 
 #connect-btn {
@@ -128,40 +95,35 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  position: relative;
-  min-width: 110px;
-  text-align: center;
+  min-width: 100px; /* Ensure button size stays consistent */
+}
+
+#connect-btn:hover:not(:disabled) {
+  background: var(--twitch-purple-light);
+}
+
+#connect-btn:disabled {
+  background-color: #555;
+  cursor: not-allowed;
 }
 
 #connect-btn .btn-text {
-  transition: opacity 0.1s ease-in-out;
+  display: inline-block;
 }
 
 #connect-btn .loader {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
   border: 3px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
-  border-top-color: #fff;
+  border-top: 3px solid #fff;
   width: 18px;
   height: 18px;
   animation: spin 1s linear infinite;
-  opacity: 0;
-  transition: opacity 0.1s ease-in-out;
-}
-
-#connect-btn.loading .btn-text {
-  opacity: 0;
-}
-
-#connect-btn.loading .loader {
-  opacity: 1;
+  margin-left: 8px; /* Add space if text is also present */
 }
 
 @keyframes spin {
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+  0% { transform: rotate(0deg); }
+  100% { transform: rotate(360deg); }
 }
 
 /* Status */
@@ -173,7 +135,6 @@ h1 {
   background: var(--info-bg);
   color: var(--info-text);
   text-align: center;
-  transition: background-color var(--transition-speed), color var(--transition-speed);
 }
 
 .status.connected {
@@ -187,9 +148,10 @@ h1 {
 }
 
 .status.error {
-  background: var(--error-bg);
-  color: var(--error-text);
+    background: var(--error-bg);
+    color: var(--error-text);
 }
+
 
 /* Chat Box */
 #chat-box {
@@ -197,11 +159,10 @@ h1 {
   overflow-y: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
-  padding: 10px 15px;
+  padding: 15px;
   background: var(--dark-bg);
-  min-height: 150px;
+  min-height: 200px; /* Ensure it has some height even when empty */
   scroll-behavior: smooth;
-  line-height: 1.4;
 }
 
 /* Scrollbar Styling */
@@ -224,32 +185,143 @@ h1 {
   background-color: #555;
 }
 
-/* Chat Messages & Notices */
-.chat-message, .chat-notice {
-  padding: 3px 0;
+/* Chat Messages */
+.chat-message {
+  padding: 5px 0;
   word-wrap: break-word;
+  line-height: 1.4;
 }
 
-.chat-notice {
-  font-style: italic;
-  color: #aaa;
+.chat-message + .chat-message {
+  /* Optional: Add space between messages */
+  /* margin-top: 2px; */
 }
 
 .timestamp {
   color: #888;
   font-size: 0.75em;
   margin-right: 6px;
-  display: inline-block;
+  display: inline-block; /* Ensures it stays on the same line */
   vertical-align: baseline;
 }
 
 .username {
   font-weight: 700;
   margin-right: 5px;
-  color: var(--twitch-purple-light);
+  color: var(--twitch-purple-light); /* Default color */
   vertical-align: baseline;
+  cursor: pointer; /* Indicate username is clickable */
+  text-decoration: none; /* Remove default link underline */
+  transition: text-decoration var(--transition-speed);
+}
+
+.username:hover {
+    text-decoration: underline; /* Underline on hover */
 }
 
 .message-text {
-  vertical-align: baseline;
+    vertical-align: baseline;
+}
+
+/* Chat Notice Styling */
+.chat-notice {
+    font-style: italic;
+    color: #aaa;
+    padding: 3px 0;
+    font-size: 0.9em;
+}
+
+/* User History Modal */
+.modal-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity var(--transition-speed) ease, visibility 0s var(--transition-speed) linear;
+}
+
+.modal-overlay.visible {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+.modal-content {
+  background: var(--medium-bg);
+  padding: 25px;
+  border-radius: var(--border-radius);
+  box-shadow: 0 5px 20px rgba(0,0,0,0.4);
+  max-width: 500px;
+  width: 80%;
+  max-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  position: relative; /* For close button positioning */
+  transform: scale(0.9);
+  transition: transform var(--transition-speed) ease;
+}
+
+.modal-overlay.visible .modal-content {
+    transform: scale(1);
+}
+
+.modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 15px;
+  border-bottom: 1px solid var(--border-color);
+  padding-bottom: 10px;
+}
+
+.modal-header h2 {
+  margin: 0;
+  font-size: 1.3rem;
+  font-weight: 600;
+  word-break: break-all; /* Handle long usernames */
+}
+
+.modal-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-light);
+  font-size: 1.8rem;
+  cursor: pointer;
+  line-height: 1;
+  padding: 0 5px;
+}
+
+.modal-close-btn:hover {
+    color: var(--twitch-purple-light);
+}
+
+.modal-body {
+  overflow-y: auto;
+  flex-grow: 1;
+  font-size: 0.9rem;
+}
+
+.modal-body .history-message {
+    padding: 4px 0;
+    border-bottom: 1px solid var(--border-color);
+}
+.modal-body .history-message:last-child {
+    border-bottom: none;
+}
+
+.modal-body .timestamp {
+  font-size: 0.7em;
+}
+
+.modal-body .message-text {
+    display: block; /* Ensure message starts on a new line */
+    margin-left: 5px; /* Indent message slightly */
 }
