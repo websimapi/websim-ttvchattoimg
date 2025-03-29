@@ -403,6 +403,39 @@ h1 {
     font-style: normal;
 }
 
+/* Filtered words styling */
+.filtered-words-info {
+  font-style: italic;
+  color: #ff9e9e;
+  font-size: 0.85em;
+  margin-left: 5px;
+}
+
+.filtered-message {
+  color: #aaa;
+  font-style: italic;
+  display: block;
+  margin-left: 20px;
+  font-size: 0.95em;
+}
+
+.omitted-words {
+  color: #ff9e9e;
+  font-style: italic;
+  margin-left: 5px;
+}
+
+.history-image-filtered-prompt, .history-image-omitted-words {
+  font-size: 0.9em;
+  color: #aaa;
+  margin-top: 2px;
+  font-style: italic;
+}
+
+.history-image-omitted-words {
+  color: #ff9e9e;
+}
+
 /* User History Modal */
 .modal-overlay {
   position: fixed;
@@ -575,111 +608,4 @@ h1 {
 
 .modal-body .message-text {
    vertical-align: baseline;
-}
-
-/* Profile styling */
-.profile-info {
-  padding: 15px;
-}
-
-.profile-section {
-  margin-bottom: 20px;
-  padding-bottom: 15px;
-  border-bottom: 1px solid var(--border-color);
-}
-
-.profile-section h3 {
-  margin-top: 0;
-  margin-bottom: 15px;
-  font-size: 1.1rem;
-  color: var(--twitch-purple-light);
-}
-
-.voice-select-container {
-  margin-bottom: 15px;
-  position: relative;
-}
-
-.voice-select-container label {
-  display: block;
-  margin-bottom: 5px;
-  font-size: 0.9rem;
-}
-
-.voice-select {
-  width: 100%;
-  padding: 8px;
-  border-radius: var(--border-radius);
-  background-color: var(--dark-bg);
-  color: var(--text-light);
-  border: 1px solid var(--border-color);
-  font-family: var(--font-family);
-  margin-bottom: 10px;
-}
-
-.voice-update-notification {
-  position: absolute;
-  right: 0;
-  top: 0;
-  background-color: var(--success-bg);
-  color: var(--success-text);
-  padding: 3px 8px;
-  border-radius: 3px;
-  font-size: 0.8rem;
-  opacity: 1;
-  transition: opacity 0.5s ease;
-}
-
-.test-voice-btn {
-  background-color: var(--twitch-purple);
-  color: white;
-  border: none;
-  padding: 6px 12px;
-  border-radius: var(--border-radius);
-  cursor: pointer;
-  transition: background-color var(--transition-speed);
-}
-
-.test-voice-btn:hover {
-  background-color: var(--twitch-purple-light);
-}
-
-.profile-value {
-  font-size: 1rem;
-  margin-bottom: 10px;
-}
-
-/* TTS Control Styles */
-#tts-control {
-  position: absolute;
-  top: 20px;
-  right: 20px;
-  z-index: 10;
-}
-
-#tts-toggle {
-  background-color: var(--twitch-purple);
-  color: white;
-  border: none;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  cursor: pointer;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  transition: background-color var(--transition-speed);
-  box-shadow: 0 2px 5px rgba(0,0,0,0.3);
-}
-
-#tts-toggle:hover {
-  background-color: var(--twitch-purple-light);
-}
-
-#tts-toggle.muted {
-  background-color: #666;
-}
-
-#tts-toggle.muted:hover {
-  background-color: #888;
 }

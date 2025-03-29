@@ -1,14 +1,6 @@
-import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL, SLIDESHOW_FADE_DURATION } from './config.js';
-import { initUserHistory, showUserHistory, hideUserHistory } from './user-history.js';
-import { initTTSManager, assignVoiceToUser, getUserVoice, speakMessage, addVoiceToUserHistory, setUserVoice, VOICES, initAvailableVoices } from './tts-manager.js';
-import { initTTSControls } from './tts-controls.js';
-import { isSpeechSupported, getEnglishVoices } from './speech-manager.js';
-
-// --- LLM/WebSim Capability Import ---
-// Make sure websim is available in the environment
-// (This comment assumes the environment provides `websim`)
-const { imageGen } = websim; // Assuming websim is globally available or provided
-// -------------------------------------
+import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL } from './config.js';
+import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
+import { initImageProcessor, filterPrompt, generateImage } from './image-processor.js';
 
 // Store the TMI client globally
 let client = null;
@@ -42,25 +34,17 @@ const PLACEHOLDER_GALLERY = '<p>Image gallery is empty.</p>';
 let slideshowInterval = null;
 let currentSlideIndex = 0;
 
-document.addEventListener('DOMContentLoaded', () => {
-  // Initialize voices
-  initAvailableVoices();
-  
-  // Initialize other modules
-  initUserHistory(userHistories, galleryImages, {
-    VOICES: VOICES, 
-    setUserVoice, 
-    speakMessage
-  });
-  
-  initTTSManager(userHistories);
-  initTTSControls(); // Initialize TTS controls
-  
-  // Show warning if speech synthesis not supported
-  if (!isSpeechSupported()) {
-    addNoticeMessage('Warning: Text-to-speech is not supported in your browser.', null, 'error');
-  }
-});
+// Initialize user history module with references to our data structures
+initUserHistory(userHistories, galleryImages);
+
+// Initialize image processor
+initImageProcessor();
+
+// --- LLM/WebSim Capability Import ---
+// Make sure websim is available in the environment
+// (This comment assumes the environment provides `websim`)
+const { imageGen } = websim; // Assuming websim is globally available or provided
+// -------------------------------------
 
 // Handle connect/disconnect
 connectButton.addEventListener('click', () => {
@@ -189,35 +173,67 @@ function connectToChat() {
     const displayName = tags['display-name'] || username;
 
     if (message.startsWith('!img ')) {
-      const prompt = message.substring(5).trim();
-
-      if (prompt && imageGen) {
-        addNoticeMessage(`Generating image for "${prompt}"...`, channel);
-        try {
-          const result = await imageGen({ prompt: prompt });
-          const imageUrl = result.url;
-
-          // Add image message to chat (doesn't display image, just text)
-          addImageMessage(username, displayName, prompt, imageUrl, tags);
-
-          // Update the latest image display
-          updateLatestImage(imageUrl, prompt, displayName);
-
-          // Add to gallery and update display
-          galleryImages.unshift({ url: imageUrl, prompt: prompt, username: displayName });
-          // Limit gallery size
-          galleryImages = galleryImages.slice(0, MAX_GALLERY_IMAGES);
-          updateGalleryDisplay();
-
-        } catch (error) {
-          console.error('Image generation failed:', error);
-          addNoticeMessage(`Failed to generate image for "${prompt}". Error: ${error.message || error}`, channel, 'error');
+      const originalPrompt = message.substring(5).trim();
+      
+      if (originalPrompt) {
+        // Filter the prompt words
+        const { filteredPrompt, omittedWords, wasFiltered } = filterPrompt(originalPrompt);
+        
+        // If all words were filtered out, notify the user
+        if (filteredPrompt === '') {
+          addNoticeMessage(`No approved words in prompt "${originalPrompt}". Image not generated.`, channel, 'error');
+          
+          // Still store in history with omitted words for reference
+          if (!userHistories[username]) {
+            userHistories[username] = [];
+          }
+          userHistories[username].push({ 
+            timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+            message: `!img ${originalPrompt}`,
+            type: 'image',
+            omittedWords,
+            wasFiltered: true,
+            imageGenerated: false
+          });
+          return;
         }
-      } else if (!prompt) {
-        addNoticeMessage(`Usage: !img <your image prompt>`, channel, 'info');
+        
+        // Notify if some words were filtered out
+        if (wasFiltered) {
+          addNoticeMessage(`Generating image with filtered prompt. Omitted words: ${omittedWords.join(', ')}`, channel, 'info');
+        }
+        
+        addNoticeMessage(`Generating image for "${filteredPrompt}"...`, channel);
+        
+        try {
+          const imageUrl = await generateImage(imageGen, filteredPrompt, username, displayName, addNoticeMessage);
+          
+          if (imageUrl) {
+            // Add image message to chat (doesn't display image, just text)
+            addImageMessage(username, displayName, filteredPrompt, imageUrl, tags, originalPrompt, omittedWords);
+
+            // Update the latest image display
+            updateLatestImage(imageUrl, filteredPrompt, displayName);
+
+            // Add to gallery and update display
+            galleryImages.unshift({ 
+              url: imageUrl, 
+              prompt: filteredPrompt, 
+              originalPrompt: wasFiltered ? originalPrompt : null,
+              username: displayName,
+              omittedWords: wasFiltered ? omittedWords : []
+            });
+            
+            // Limit gallery size
+            galleryImages = galleryImages.slice(0, MAX_GALLERY_IMAGES);
+            updateGalleryDisplay();
+          }
+        } catch (error) {
+          console.error('Image processing failed:', error);
+          addNoticeMessage(`Failed to process image request. Error: ${error.message || error}`, channel, 'error');
+        }
       } else {
-        addNoticeMessage(`Image generation feature not available.`, channel, 'error');
-        console.warn('websim.imageGen function not found.');
+        addNoticeMessage(`Usage: !img <your image prompt>`, channel, 'info');
       }
     } else {
       addChatMessage(username, displayName, message, tags);
@@ -267,6 +283,7 @@ function disconnectFromChat() {
           client = null;
           // Clear image displays on disconnect
           latestImageDisplay.innerHTML = PLACEHOLDER_LATEST_IMG;
+          
           // Clear gallery and stop slideshow
           if (slideshowInterval) {
             clearInterval(slideshowInterval);
@@ -299,15 +316,6 @@ function appendToChatBox(element) {
 
 // Function to add standard text messages
 function addChatMessage(username, displayName, message, tags) {
-  // Check if user has a voice assigned, if not assign one and add to profile
-  const isNewVoice = assignVoiceToUser(username);
-  addVoiceToUserHistory(username);
-  
-  // If this is a new user or first-time voice assignment, add a chat notice
-  if (isNewVoice) {
-    addNoticeMessage(`${displayName} has been assigned a TTS voice!`, null, 'info');
-  }
-  
   const messageDiv = document.createElement('div');
   messageDiv.className = 'chat-message';
 
@@ -337,9 +345,6 @@ function addChatMessage(username, displayName, message, tags) {
 
   appendToChatBox(messageDiv);
 
-  // Speak the message with assigned voice
-  speakMessage(message, username);
-
   // Store message in user history
   if (!userHistories[username]) {
     userHistories[username] = [];
@@ -351,8 +356,8 @@ function addChatMessage(username, displayName, message, tags) {
   }
 }
 
-// Function for adding IMAGE GENERATION messages to the CHAT FLOW (not the display)
-function addImageMessage(username, displayName, prompt, imageUrl, tags) {
+// Updated function for adding IMAGE GENERATION messages to include omitted words info
+function addImageMessage(username, displayName, prompt, imageUrl, tags, originalPrompt = null, omittedWords = []) {
   const imageDiv = document.createElement('div');
   imageDiv.className = 'image-message'; // Class for styling the *chat line*
 
@@ -373,10 +378,10 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   }
   imageDiv.appendChild(usernameSpan);
 
-  // Image Indicator Text (e.g., " generated an image:")
+  // Image Indicator Text
   const indicatorText = document.createElement('span');
   indicatorText.className = 'image-indicator';
-  indicatorText.textContent = ` requested an image: `; // Changed text slightly
+  indicatorText.textContent = ` requested an image: `; 
   imageDiv.appendChild(indicatorText);
 
   // Prompt Text
@@ -384,6 +389,14 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   promptSpan.className = 'image-prompt-text';
   promptSpan.textContent = `"${prompt}"`;
   imageDiv.appendChild(promptSpan);
+
+  // Add info about filtered words if applicable
+  if (omittedWords && omittedWords.length > 0) {
+    const filteredInfoSpan = document.createElement('span');
+    filteredInfoSpan.className = 'filtered-words-info';
+    filteredInfoSpan.textContent = ` (${omittedWords.length} word${omittedWords.length > 1 ? 's' : ''} filtered)`;
+    imageDiv.appendChild(filteredInfoSpan);
+  }
 
   appendToChatBox(imageDiv);
   
@@ -393,10 +406,14 @@ function addImageMessage(username, displayName, prompt, imageUrl, tags) {
   }
   userHistories[username].push({ 
     timestamp, 
-    message: `!img ${prompt}`,
+    message: originalPrompt ? `!img ${originalPrompt}` : `!img ${prompt}`,
+    filteredMessage: originalPrompt ? `!img ${prompt}` : null,
     type: 'image',
-    imageUrl: imageUrl
+    imageUrl: imageUrl,
+    omittedWords: omittedWords || [],
+    wasFiltered: omittedWords && omittedWords.length > 0
   });
+  
   // Limit history size per user
   if (userHistories[username].length > MAX_USER_HISTORY) {
     userHistories[username].shift(); // Remove oldest message
