@@ -48,6 +48,7 @@ let userHistories = {};
 let ttsQueue = [];
 let isSpeaking = false;
 let ttsMuted = false; // Global TTS mute state
+const MAX_TTS_LENGTH = 256; // Maximum length for TTS segments
 
 // Function to initialize with data structure references
 export function initTTSManager(histories) {
@@ -131,8 +132,44 @@ export function speakMessage(message, username) {
     assignVoiceToUser(username);
   }
   
-  // Add to queue instead of speaking immediately
-  ttsQueue.push({ message, username });
+  // Split long messages into chunks of MAX_TTS_LENGTH
+  if (message.length > MAX_TTS_LENGTH) {
+    // Find sentence break points to split the message more naturally
+    const sentences = message.match(/[^.!?]+[.!?]+/g) || [message];
+    let currentChunk = '';
+    
+    for (let sentence of sentences) {
+      // If adding this sentence would exceed the limit, add current chunk to queue and start a new chunk
+      if (currentChunk.length + sentence.length > MAX_TTS_LENGTH) {
+        if (currentChunk.length > 0) {
+          ttsQueue.push({ message: currentChunk.trim(), username });
+          currentChunk = '';
+        }
+        
+        // If the sentence itself is too long, split it
+        if (sentence.length > MAX_TTS_LENGTH) {
+          let remainingSentence = sentence;
+          while (remainingSentence.length > 0) {
+            const chunk = remainingSentence.substring(0, MAX_TTS_LENGTH);
+            ttsQueue.push({ message: chunk.trim(), username });
+            remainingSentence = remainingSentence.substring(MAX_TTS_LENGTH);
+          }
+        } else {
+          currentChunk = sentence;
+        }
+      } else {
+        currentChunk += sentence;
+      }
+    }
+    
+    // Add any remaining text as a final chunk
+    if (currentChunk.length > 0) {
+      ttsQueue.push({ message: currentChunk.trim(), username });
+    }
+  } else {
+    // Message is under the limit, add it directly to the queue
+    ttsQueue.push({ message, username });
+  }
   
   // Start processing queue if not already speaking
   if (!isSpeaking && !ttsMuted) {
