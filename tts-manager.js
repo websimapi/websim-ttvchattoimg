@@ -160,6 +160,41 @@ export function isTTSMuted() {
   return ttsMuted;
 }
 
+// Get all available voices
+export function getAvailableVoices() {
+  return [...VOICES];
+}
+
+// Set a specific voice for a user
+export function setUserVoice(username, voice) {
+  if (VOICES.includes(voice)) {
+    userVoices[username] = voice;
+    
+    // Save to localStorage
+    try {
+      localStorage.setItem('twitchChatUserVoices', JSON.stringify(userVoices));
+    } catch (err) {
+      console.error('Error saving voice assignments:', err);
+    }
+    
+    // Update user history
+    if (userHistories[username]) {
+      const profileEntry = userHistories[username].find(entry => entry.type === 'profile');
+      if (profileEntry) {
+        profileEntry.voice = voice;
+      } else {
+        userHistories[username].push({
+          type: 'profile',
+          voice: voice
+        });
+      }
+    }
+    
+    return true;
+  }
+  return false;
+}
+
 // Add voice information to user history data structure
 export function addVoiceToUserHistory(username) {
   if (!userHistories[username]) {

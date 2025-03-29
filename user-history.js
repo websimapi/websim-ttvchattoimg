@@ -83,6 +83,38 @@ export function showUserHistory(username, displayName) {
     voiceValue.className = 'profile-value';
     voiceValue.textContent = voiceInfo.voice;
     
+    // Add voice selector
+    const voiceSelector = document.createElement('select');
+    voiceSelector.className = 'voice-selector';
+    voiceSelector.id = 'voice-selector';
+    
+    // Import dynamically to avoid circular dependencies
+    import('./tts-manager.js').then(module => {
+      const voices = module.getAvailableVoices();
+      voices.forEach(voice => {
+        const option = document.createElement('option');
+        option.value = voice;
+        option.textContent = voice;
+        if (voice === voiceInfo.voice) {
+          option.selected = true;
+        }
+        voiceSelector.appendChild(option);
+      });
+    });
+    
+    const changeButton = document.createElement('button');
+    changeButton.className = 'change-voice-btn';
+    changeButton.textContent = 'Change Voice';
+    changeButton.onclick = () => {
+      const selectedVoice = voiceSelector.value;
+      // Import dynamically to avoid circular dependencies
+      import('./tts-manager.js').then(module => {
+        module.setUserVoice(username, selectedVoice);
+        voiceValue.textContent = selectedVoice;
+        module.speakMessage(`Voice changed to ${selectedVoice}`, username);
+      });
+    };
+    
     const testButton = document.createElement('button');
     testButton.className = 'test-voice-btn';
     testButton.textContent = 'Test Voice';
@@ -95,6 +127,8 @@ export function showUserHistory(username, displayName) {
     
     voiceSection.appendChild(voiceTitle);
     voiceSection.appendChild(voiceValue);
+    voiceSection.appendChild(voiceSelector);
+    voiceSection.appendChild(changeButton);
     voiceSection.appendChild(testButton);
     profileInfo.appendChild(voiceSection);
   } else {
