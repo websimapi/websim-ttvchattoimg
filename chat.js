@@ -1,4 +1,5 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY } from './config.js';
+import * as websim from '/websim.js';
 
 // Store the TMI client globally
 let client = null;
@@ -133,7 +134,19 @@ function connectToChat() {
     // Use tags['display-name'] or fallback to tags.username
     const username = tags['username'] || 'anonymous'; // Use login username as key
     const displayName = tags['display-name'] || username;
-    addChatMessage(username, displayName, message, tags);
+
+    // Check for !img command
+    if (message.toLowerCase().startsWith('!img ')) {
+      const prompt = message.substring(5).trim();
+      if (prompt) {
+        generateAndDisplayImage(username, displayName, prompt, tags);
+      } else {
+        // Handle empty prompt case if desired, maybe send a notice back?
+        addChatMessage(username, displayName, message, tags); // Treat as normal message if prompt is empty
+      }
+    } else {
+      addChatMessage(username, displayName, message, tags);
+    }
   });
 
   client.on('notice', (channel, msgid, message) => {
@@ -246,6 +259,176 @@ function addChatMessage(username, displayName, message, tags) {
     chatBox.removeChild(chatBox.firstChild);
   }
 }
+
+// ---- Image Generation ----
+
+async function generateAndDisplayImage(username, displayName, prompt, tags) {
+  // Add a placeholder message
+  const placeholderId = `generating-${Date.now()}-${Math.random().toString(16).substring(2)}`;
+  addPlaceholderMessage(username, displayName, `Generating image for prompt: "${prompt}"...`, tags, placeholderId);
+
+  try {
+    console.log(`Generating image with prompt: ${prompt}`);
+    const result = await websim.imageGen({
+      prompt: prompt,
+      aspect_ratio: "1:1", // Defaulting to square, can be configured
+    });
+
+    if (result && result.url) {
+      console.log(`Image generated: ${result.url}`);
+      // Remove placeholder and add the actual image message
+      removePlaceholderMessage(placeholderId);
+      addImageMessage(username, displayName, result.url, prompt, tags);
+    } else {
+      throw new Error("Image generation failed or returned no URL.");
+    }
+  } catch (error) {
+    console.error('Image generation error:', error);
+    // Remove placeholder and add error message
+    removePlaceholderMessage(placeholderId);
+    addErrorMessage(username, displayName, `Failed to generate image for "${prompt}". Reason: ${error.message || error}`, tags);
+  }
+}
+
+function addPlaceholderMessage(username, displayName, message, tags, id) {
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'chat-message chat-placeholder';
+  messageDiv.id = id; // Assign ID for later removal
+
+  // Timestamp
+  const timestampSpan = document.createElement('span');
+  timestampSpan.className = 'timestamp';
+  timestampSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  messageDiv.appendChild(timestampSpan);
+
+  // Username
+  const usernameSpan = document.createElement('span');
+  usernameSpan.className = 'username';
+  usernameSpan.textContent = displayName;
+  usernameSpan.dataset.username = username;
+  if (tags.color) {
+    usernameSpan.style.color = tags.color;
+  }
+  messageDiv.appendChild(usernameSpan);
+
+  // Placeholder Text
+  const messageText = document.createElement('span');
+  messageText.className = 'message-text placeholder-text';
+  messageText.textContent = `: ${message}`;
+  messageDiv.appendChild(messageText);
+
+  appendAndScroll(messageDiv);
+}
+
+function addErrorMessage(username, displayName, message, tags) {
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'chat-message chat-error-message';
+
+    // Timestamp
+    const timestampSpan = document.createElement('span');
+    timestampSpan.className = 'timestamp';
+    timestampSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    messageDiv.appendChild(timestampSpan);
+
+    // Username (optional for error, but consistent)
+    const usernameSpan = document.createElement('span');
+    usernameSpan.className = 'username';
+    usernameSpan.textContent = displayName;
+    usernameSpan.dataset.username = username;
+    if (tags.color) {
+        usernameSpan.style.color = tags.color;
+    }
+    messageDiv.appendChild(usernameSpan);
+
+    // Error Text
+    const messageText = document.createElement('span');
+    messageText.className = 'message-text error-text';
+    messageText.textContent = `: ${message}`;
+    messageDiv.appendChild(messageText);
+
+    appendAndScroll(messageDiv);
+}
+
+
+function removePlaceholderMessage(id) {
+  const placeholder = document.getElementById(id);
+  if (placeholder) {
+    chatBox.removeChild(placeholder);
+  }
+}
+
+function addImageMessage(username, displayName, imageUrl, prompt, tags) {
+  const messageDiv = document.createElement('div');
+  messageDiv.className = 'chat-message chat-image-message';
+
+  // Timestamp
+  const timestampSpan = document.createElement('span');
+  timestampSpan.className = 'timestamp';
+  timestampSpan.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  messageDiv.appendChild(timestampSpan);
+
+  // Username
+  const usernameSpan = document.createElement('span');
+  usernameSpan.className = 'username';
+  usernameSpan.textContent = displayName;
+  usernameSpan.dataset.username = username;
+  if (tags.color) {
+    usernameSpan.style.color = tags.color;
+  }
+  messageDiv.appendChild(usernameSpan);
+
+  // Image container
+  const imageContainer = document.createElement('div');
+  imageContainer.className = 'image-container';
+
+  // Prompt text (optional, as tooltip or below image)
+  const promptText = document.createElement('span');
+  promptText.className = 'prompt-text';
+  promptText.textContent = `: Image for "${prompt}"`;
+  imageContainer.appendChild(promptText);
+
+  // Image
+  const imgElement = document.createElement('img');
+  imgElement.src = imageUrl;
+  imgElement.alt = `Generated image for prompt: ${prompt}`;
+  imgElement.className = 'generated-image';
+  imgElement.onload = () => {
+    // Scroll again after image loads to ensure it's visible
+     scrollToBottomIfNear();
+  };
+  imageContainer.appendChild(imgElement);
+
+  messageDiv.appendChild(imageContainer);
+
+  appendAndScroll(messageDiv);
+}
+
+// Helper function to append element and manage scrolling/limits
+function appendAndScroll(element) {
+  const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50;
+
+  chatBox.appendChild(element);
+
+  if (isScrolledToBottom) {
+    chatBox.scrollTop = chatBox.scrollHeight;
+  }
+
+  // Limit total messages in chatbox
+  while (chatBox.children.length > MAX_MESSAGES) {
+    chatBox.removeChild(chatBox.firstChild);
+  }
+}
+
+// Helper to scroll if user is near the bottom
+function scrollToBottomIfNear() {
+    const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50; // 50px tolerance
+    if (isScrolledToBottom) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+}
+
+
+// ---- End Image Generation ----
 
 // Handle click on usernames in chat
 chatBox.addEventListener('click', (e) => {
