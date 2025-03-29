@@ -1,241 +1,219 @@
 import { MAX_MESSAGES } from './config.js';
 
-// Store the TMI client globally
-let client = null;
-
-// Initialize elements
+// DOM Elements
 const channelInput = document.getElementById('channel-input');
 const connectButton = document.getElementById('connect-btn');
 const connectButtonText = connectButton.querySelector('.btn-text');
-const connectButtonLoader = connectButton.querySelector('.loader');
 const chatBox = document.getElementById('chat-box');
 const statusDiv = document.getElementById('status');
 
-// Handle connect/disconnect
-connectButton.addEventListener('click', () => {
-  if (client && client.readyState() === 'OPEN') {
-    disconnectFromChat();
-  } else {
-    connectToChat();
-  }
-});
+// State
+let client = null;
+let isConnecting = false;
 
-function setLoadingState(isLoading) {
-  channelInput.disabled = isLoading;
-  connectButton.disabled = isLoading;
-  if (isLoading) {
-    connectButtonText.textContent = 'Connecting...';
-    connectButtonLoader.style.display = 'inline-block';
-  } else {
-    connectButtonText.textContent = client && client.readyState() === 'OPEN' ? 'Disconnect' : 'Connect';
-    connectButtonLoader.style.display = 'none';
-  }
-}
+// --- Core Functions ---
 
 function updateStatus(message, type = 'info') {
     statusDiv.textContent = message;
-    statusDiv.className = `status ${type}`; // type can be 'info', 'connected', 'disconnected', 'error'
+    statusDiv.className = `status ${type}`; // type: 'info', 'connected', 'disconnected', 'error'
+}
+
+function updateButtonState() {
+    const isConnected = client && client.readyState() === 'OPEN';
+    connectButton.disabled = isConnecting;
+    channelInput.disabled = isConnecting || isConnected; // Disable input when connected too
+
+    if (isConnecting) {
+        connectButtonText.textContent = 'Connecting...'; // Keep text for context
+        connectButton.classList.add('loading');
+    } else {
+        connectButtonText.textContent = isConnected ? 'Disconnect' : 'Connect';
+        connectButton.classList.remove('loading');
+    }
 }
 
 function connectToChat() {
-  const channel = channelInput.value.toLowerCase().trim();
+    const channel = channelInput.value.trim().toLowerCase();
 
-  if (!channel) {
-    updateStatus('Please enter a channel name.', 'error');
-    return;
-  }
+    if (!channel) {
+        return updateStatus('Please enter a channel name.', 'error');
+    }
+    if (!window.tmi) {
+        console.error("TMI.js library not loaded!");
+        return updateStatus('Error: TMI.js library failed to load.', 'error');
+    }
+    if (isConnecting || (client && client.readyState() === 'OPEN')) {
+        return; // Avoid multiple connections or connecting while connecting
+    }
 
-  setLoadingState(true);
-  updateStatus(`Connecting to #${channel}...`, 'info');
-  chatBox.innerHTML = ''; // Clear chat on new connection
+    isConnecting = true;
+    updateButtonState();
+    updateStatus(`Connecting to #${channel}...`, 'info');
+    chatBox.innerHTML = ''; // Clear chat on new connection
 
-  // Disconnect previous client if exists
-  if (client) {
-    client.disconnect();
-    client = null;
-  }
+    // Disconnect previous client instance silently if exists
+    if (client) {
+        client.disconnect().catch(err => console.warn("Error disconnecting previous client:", err));
+        client = null;
+    }
 
-  // Create new client using the globally available tmi object
-  // Ensure tmi is available on the window object
-  if (!window.tmi) {
-      console.error("TMI.js library not loaded!");
-      updateStatus('Error: TMI.js library failed to load.', 'error');
-      setLoadingState(false);
-      return;
-  }
-
-  client = new window.tmi.Client({ // Use window.tmi
-    options: { debug: false }, // Reduce console spam
-    connection: {
-      secure: true,
-      reconnect: true
-    },
-    channels: [channel]
-  });
-
-  // Handle connection
-  client.connect()
-    .then(() => {
-        // Success is handled by 'connected' event
-    })
-    .catch((err) => {
-        console.error('Connection error:', err);
-        // Display a more user-friendly error if possible
-        const errorMessage = typeof err === 'string' ? err : (err.message || 'Unknown connection error');
-        updateStatus(`Failed to connect: ${errorMessage}`, 'error');
-        setLoadingState(false);
-        // Ensure button text is correct after failure
-        connectButtonText.textContent = 'Connect';
-        client = null; // Clear client on failure
+    client = new window.tmi.Client({
+        options: { debug: false },
+        connection: { secure: true, reconnect: true },
+        channels: [channel]
     });
 
-  // Setup event handlers
-  client.on('connected', (address, port) => {
-    console.log(`Connected to ${address}:${port}`);
-    const connectedChannel = client.channels[0]?.substring(1) || channel; // Use actual channel if available
-    updateStatus(`Connected to #${connectedChannel}'s chat`, 'connected');
-    setLoadingState(false);
-    connectButtonText.textContent = 'Disconnect';
-    channelInput.value = connectedChannel; // Update input to reflect actual channel
-  });
+    setupEventHandlers();
 
-  client.on('disconnected', (reason) => {
-    console.log(`Disconnected: ${reason || 'Unknown reason'}`);
-    const currentStatus = statusDiv.textContent;
-    // Avoid showing 'Disconnected' immediately after a connection failure message
-    if (!currentStatus.startsWith('Failed to connect')) {
-        if (reason && reason !== 'Connection closed.') {
-           updateStatus(`Disconnected: ${reason}`, 'disconnected');
-        } else {
-            // Handles cases where disconnect is called manually or connection closes cleanly
-            updateStatus('Disconnected from chat.', 'disconnected');
-        }
-    }
-
-    // Reset state
-    setLoadingState(false);
-    connectButtonText.textContent = 'Connect';
-    client = null; // Ensure client is cleared after disconnect events
-
-  });
-
-  client.on('message', (channel, tags, message, self) => {
-    // Don't display messages from self (though we aren't sending any yet)
-    if (self) return;
-    // Use tags['display-name'] or fallback to tags.username
-    const displayName = tags['display-name'] || tags.username || 'anonymous';
-    addChatMessage(displayName, message, tags);
-  });
-
-  client.on('notice', (channel, msgid, message) => {
-    // Display notices like 'subs_on', 'emote_only_on' etc.
-    const noticeDiv = document.createElement('div');
-    noticeDiv.className = 'chat-notice'; // Add a class for styling notices
-    noticeDiv.style.fontStyle = 'italic'; // Basic styling for notices
-    noticeDiv.style.color = '#aaa';
-    noticeDiv.style.padding = '3px 0';
-    noticeDiv.textContent = `[${channel.substring(1)}] ${message}`;
-
-    const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50;
-    chatBox.appendChild(noticeDiv);
-    if (isScrolledToBottom) {
-        chatBox.scrollTop = chatBox.scrollHeight;
-    }
-    // Limit messages (including notices)
-    while (chatBox.children.length > MAX_MESSAGES) {
-        chatBox.removeChild(chatBox.firstChild);
-    }
-  });
-
-  client.on('error', (error) => {
-      console.error("TMI.js Error:", error);
-      const errorMessage = typeof error === 'string' ? error : (error.message || 'Unknown TMI error');
-      updateStatus(`Error: ${errorMessage}`, 'error');
-      // Attempt to gracefully handle potential disconnects caused by errors
-      if (client && client.readyState() !== 'OPEN') {
-            // TMI might automatically try to reconnect, but if it errors and disconnects, update UI
-            setLoadingState(false);
-            connectButtonText.textContent = 'Connect';
-            client = null;
-      }
-  });
+    client.connect()
+        .catch((err) => {
+            console.error('Connection error:', err);
+            const errorMessage = typeof err === 'string' ? err : (err.message || 'Unknown connection error');
+            updateStatus(`Failed to connect: ${errorMessage}`, 'error');
+            isConnecting = false;
+            client = null; // Ensure client is null on failure
+            updateButtonState();
+        });
 }
 
 function disconnectFromChat() {
-  if (client) {
-    updateStatus('Disconnecting...', 'info');
-    // Add a slight delay before actual disconnect to allow status update to render
-    setTimeout(() => {
+    if (client && !isConnecting) {
+        updateStatus('Disconnecting...', 'info');
         client.disconnect()
-          .then(() => {
-            // The 'disconnected' event handler will update the status and button
-            console.log("Disconnect initiated successfully.");
-          })
-          .catch(err => {
-            console.error('Error during disconnect:', err);
-            updateStatus(`Error disconnecting: ${err.message || err}`, 'error');
-            // Ensure state is reset even on error
-            setLoadingState(false);
-            connectButtonText.textContent = 'Connect'; // Assume disconnected
-            client = null;
-          });
-    }, 100); // 100ms delay
+            .then(() => {
+                // Status updated via 'disconnected' event
+                console.log("Disconnect successful.");
+            })
+            .catch(err => {
+                console.error('Error during disconnect:', err);
+                updateStatus(`Error disconnecting: ${err.message || err}`, 'error');
+                // Force UI update even if disconnect fails somehow
+                client = null;
+                isConnecting = false;
+                updateButtonState();
+                updateStatus('Disconnected (error during disconnect).', 'disconnected');
+            });
+    } else if (!client) {
+        updateStatus('Not connected.', 'info');
+    }
+}
 
-  } else {
-      updateStatus('Not connected.', 'info');
-      setLoadingState(false);
-      connectButtonText.textContent = 'Connect';
-  }
+function setupEventHandlers() {
+    client.on('connected', (address, port) => {
+        console.log(`Connected to ${address}:${port}`);
+        const connectedChannel = client.channels[0]?.substring(1); // Get actual channel name
+        isConnecting = false;
+        updateStatus(`Connected to #${connectedChannel}'s chat`, 'connected');
+        if (connectedChannel) channelInput.value = connectedChannel; // Update input field
+        updateButtonState();
+    });
+
+    client.on('disconnected', (reason) => {
+        console.log(`Disconnected: ${reason || 'Unknown reason'}`);
+        const wasConnected = !isConnecting && client; // Check if we were actually connected
+        isConnecting = false;
+        client = null; // Clear client reference
+        updateButtonState();
+
+        // Only show disconnect message if it wasn't due to a connection failure
+        // or if a reason other than clean close is given
+        if (wasConnected) {
+             if (reason && reason !== 'Connection closed.') {
+                 updateStatus(`Disconnected: ${reason}`, 'disconnected');
+             } else {
+                 updateStatus('Disconnected from chat.', 'disconnected');
+             }
+        } else if (!statusDiv.textContent.startsWith('Failed to connect')) {
+             // If connection never fully established, reset to default message
+             updateStatus('Enter a Twitch channel and click Connect.', 'info');
+        }
+    });
+
+    client.on('message', (channel, tags, message, self) => {
+        if (self) return;
+        addChatMessage(tags['display-name'] || tags.username, message, tags);
+    });
+
+    client.on('notice', (channel, msgid, message) => {
+        addSystemMessage(`[${channel.substring(1)}] ${message}`, 'chat-notice');
+    });
+
+    client.on('error', (error) => {
+        console.error("TMI.js Error:", error);
+        const errorMessage = typeof error === 'string' ? error : (error.message || 'Unknown TMI error');
+        updateStatus(`Error: ${errorMessage}`, 'error');
+        // TMI might try to reconnect, but update UI if it seems disconnected
+        if (client && client.readyState() !== 'OPEN' && client.readyState() !== 'CONNECTING') {
+            isConnecting = false;
+            client = null; // Assume disconnect on critical error
+            updateButtonState();
+        }
+    });
+}
+
+// --- Chat Display ---
+
+function addMessageToDOM(element) {
+    const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50; // 50px tolerance
+    chatBox.appendChild(element);
+
+    if (isScrolledToBottom) {
+        chatBox.scrollTop = chatBox.scrollHeight;
+    }
+
+    while (chatBox.children.length > MAX_MESSAGES) {
+        chatBox.removeChild(chatBox.firstChild);
+    }
 }
 
 function addChatMessage(username, message, tags) {
-  const messageDiv = document.createElement('div');
-  messageDiv.className = 'chat-message';
+    const messageDiv = document.createElement('div');
+    messageDiv.className = 'chat-message';
 
-  // Timestamp
-  const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  const timestampSpan = document.createElement('span');
-  timestampSpan.className = 'timestamp';
-  timestampSpan.textContent = timestamp;
-  messageDiv.appendChild(timestampSpan);
+    const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 
-  // Username
-  const usernameSpan = document.createElement('span');
-  usernameSpan.className = 'username';
-  usernameSpan.textContent = username;
-  // Use user's chosen color if available
-  if (tags.color) {
-    usernameSpan.style.color = tags.color;
-  }
-  messageDiv.appendChild(usernameSpan);
+    // Basic HTML escaping (replace with a more robust solution if needed)
+    const escapedUsername = username.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    const escapedMessage = message.replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
-  // Message Text - Basic HTML entity escaping
-  const messageText = document.createElement('span');
-  messageText.className = 'message-text';
-  messageText.textContent = `: ${message}`; // Keep simple for now
-  messageDiv.appendChild(messageText);
+    // Timestamp
+    const timestampSpan = `<span class="timestamp">${timestamp}</span>`;
 
-  // Add to chat box and scroll to bottom if user is near the bottom
-  const isScrolledToBottom = chatBox.scrollHeight - chatBox.clientHeight <= chatBox.scrollTop + 50; // 50px tolerance
+    // Username with color
+    const userColor = tags.color || 'var(--twitch-purple-light)'; // Fallback color
+    const usernameSpan = `<span class="username" style="color: ${userColor}">${escapedUsername}</span>`;
 
-  chatBox.appendChild(messageDiv);
+    // Message Text
+    const messageSpan = `<span class="message-text">: ${escapedMessage}</span>`; // Add colon separator
 
-  if (isScrolledToBottom) {
-    chatBox.scrollTop = chatBox.scrollHeight;
-  }
-
-  // Limit messages
-  while (chatBox.children.length > MAX_MESSAGES) {
-    chatBox.removeChild(chatBox.firstChild);
-  }
+    messageDiv.innerHTML = timestampSpan + usernameSpan + messageSpan;
+    addMessageToDOM(messageDiv);
 }
 
-// Handle Enter key in input
-channelInput.addEventListener('keypress', (e) => {
-  if (e.key === 'Enter' && !connectButton.disabled) {
-    connectButton.click();
-  }
+function addSystemMessage(message, className = 'chat-notice') {
+    const noticeDiv = document.createElement('div');
+    noticeDiv.className = className;
+    // Basic escaping
+    noticeDiv.textContent = message.replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    addMessageToDOM(noticeDiv);
+}
+
+// --- Event Listeners ---
+
+connectButton.addEventListener('click', () => {
+    if (client && client.readyState() === 'OPEN') {
+        disconnectFromChat();
+    } else if (!isConnecting) {
+        connectToChat();
+    }
 });
 
-// Initial status
-updateStatus('Enter a channel and click Connect.', 'info');
+channelInput.addEventListener('keypress', (e) => {
+    if (e.key === 'Enter' && !connectButton.disabled) {
+        connectButton.click();
+    }
+});
+
+// --- Initial State ---
+updateStatus('Enter a Twitch channel and click Connect.', 'info');
+updateButtonState(); // Initialize button state

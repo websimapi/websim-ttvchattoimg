@@ -15,18 +15,13 @@
   --info-bg: #1f273d;
   --info-text: #d3dff7;
   --border-radius: 6px;
-  --font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-family: 'Inter var', 'Inter', system-ui, -apple-system, sans-serif;
   --transition-speed: 0.2s;
-}
-
-@supports (font-variation-settings: normal) {
-  :root { font-family: 'Inter var', sans-serif; }
 }
 
 body {
   font-family: var(--font-family);
   margin: 0;
-  padding: 0;
   background: var(--dark-bg);
   color: var(--text-light);
   line-height: 1.6;
@@ -35,13 +30,14 @@ body {
   align-items: center;
   min-height: 100vh;
   box-sizing: border-box;
+  padding: 10px;
 }
 
 .container {
-  width: 90%;
+  width: 100%;
   max-width: 600px;
   background: var(--medium-bg);
-  padding: 25px;
+  padding: 20px;
   border-radius: var(--border-radius);
   box-shadow: 0 5px 15px rgba(0,0,0,0.3);
   display: flex;
@@ -52,10 +48,10 @@ body {
 
 h1 {
   text-align: center;
-  margin-top: 0;
-  margin-bottom: 20px;
+  margin: 0 0 20px;
   color: var(--twitch-purple);
   font-weight: 600;
+  font-size: 1.5rem;
 }
 
 /* Connect Form */
@@ -63,6 +59,22 @@ h1 {
   display: flex;
   gap: 10px;
   margin-bottom: 15px;
+}
+
+.input-field {
+  padding: 10px 12px;
+  font-size: 1rem;
+  border: 1px solid var(--border-color);
+  background: var(--dark-bg);
+  color: var(--text-light);
+  border-radius: var(--border-radius);
+  transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
+}
+
+.input-field:focus {
+  outline: none;
+  border-color: var(--twitch-purple);
+  box-shadow: 0 0 0 3px rgba(145, 71, 255, 0.3);
 }
 
 #channel-input {
@@ -76,10 +88,31 @@ h1 {
   transition: border-color var(--transition-speed), box-shadow var(--transition-speed);
 }
 
-#channel-input:focus {
-  outline: none;
-  border-color: var(--twitch-purple);
-  box-shadow: 0 0 0 3px rgba(145, 71, 255, 0.3);
+.button {
+  padding: 10px 18px;
+  font-size: 1rem;
+  font-weight: 500;
+  background: var(--twitch-purple);
+  color: white;
+  border: none;
+  border-radius: var(--border-radius);
+  cursor: pointer;
+  transition: background-color var(--transition-speed);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  min-width: 110px;
+  text-align: center;
+}
+
+.button:hover:not(:disabled) {
+  background: var(--twitch-purple-light);
+}
+
+.button:disabled {
+  background-color: #555;
+  cursor: not-allowed;
 }
 
 #connect-btn {
@@ -95,35 +128,40 @@ h1 {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-width: 100px; /* Ensure button size stays consistent */
-}
-
-#connect-btn:hover:not(:disabled) {
-  background: var(--twitch-purple-light);
-}
-
-#connect-btn:disabled {
-  background-color: #555;
-  cursor: not-allowed;
+  position: relative;
+  min-width: 110px;
+  text-align: center;
 }
 
 #connect-btn .btn-text {
-  display: inline-block;
+  transition: opacity 0.1s ease-in-out;
 }
 
 #connect-btn .loader {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
   border: 3px solid rgba(255, 255, 255, 0.3);
   border-radius: 50%;
-  border-top: 3px solid #fff;
+  border-top-color: #fff;
   width: 18px;
   height: 18px;
   animation: spin 1s linear infinite;
-  margin-left: 8px; /* Add space if text is also present */
+  opacity: 0;
+  transition: opacity 0.1s ease-in-out;
+}
+
+#connect-btn.loading .btn-text {
+  opacity: 0;
+}
+
+#connect-btn.loading .loader {
+  opacity: 1;
 }
 
 @keyframes spin {
-  0% { transform: rotate(0deg); }
-  100% { transform: rotate(360deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
 }
 
 /* Status */
@@ -135,6 +173,7 @@ h1 {
   background: var(--info-bg);
   color: var(--info-text);
   text-align: center;
+  transition: background-color var(--transition-speed), color var(--transition-speed);
 }
 
 .status.connected {
@@ -148,10 +187,9 @@ h1 {
 }
 
 .status.error {
-    background: var(--error-bg);
-    color: var(--error-text);
+  background: var(--error-bg);
+  color: var(--error-text);
 }
-
 
 /* Chat Box */
 #chat-box {
@@ -159,10 +197,11 @@ h1 {
   overflow-y: auto;
   border: 1px solid var(--border-color);
   border-radius: var(--border-radius);
-  padding: 15px;
+  padding: 10px 15px;
   background: var(--dark-bg);
-  min-height: 200px; /* Ensure it has some height even when empty */
+  min-height: 150px;
   scroll-behavior: smooth;
+  line-height: 1.4;
 }
 
 /* Scrollbar Styling */
@@ -185,33 +224,32 @@ h1 {
   background-color: #555;
 }
 
-/* Chat Messages */
-.chat-message {
-  padding: 5px 0;
+/* Chat Messages & Notices */
+.chat-message, .chat-notice {
+  padding: 3px 0;
   word-wrap: break-word;
-  line-height: 1.4;
 }
 
-.chat-message + .chat-message {
-  /* Optional: Add space between messages */
-  /* margin-top: 2px; */
+.chat-notice {
+  font-style: italic;
+  color: #aaa;
 }
 
 .timestamp {
   color: #888;
   font-size: 0.75em;
   margin-right: 6px;
-  display: inline-block; /* Ensures it stays on the same line */
+  display: inline-block;
   vertical-align: baseline;
 }
 
 .username {
   font-weight: 700;
   margin-right: 5px;
-  color: var(--twitch-purple-light); /* Default color */
+  color: var(--twitch-purple-light);
   vertical-align: baseline;
 }
 
 .message-text {
-    vertical-align: baseline;
+  vertical-align: baseline;
 }
