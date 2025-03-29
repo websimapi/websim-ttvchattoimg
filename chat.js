@@ -42,8 +42,7 @@ let slideshowInterval = null;
 let currentSlideIndex = 0;
 
 // Initialize user history and TTS manager with references to our data structures
-const VOICES = initUserHistory(userHistories, galleryImages, {
-  VOICES, 
+initUserHistory(userHistories, galleryImages, {
   setUserVoice, 
   speakMessage
 });
