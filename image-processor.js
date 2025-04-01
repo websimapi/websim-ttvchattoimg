@@ -1,4 +1,5 @@
 import { MAX_USER_HISTORY } from './config.js';
+import { getFilterSettings } from './filter-controls.js';
 
 // Will hold our approved words list from words.json
 let approvedWords = [];
@@ -34,8 +35,22 @@ export async function initImageProcessor() {
 
 // Process image prompt by filtering out non-approved words and profane words
 export function filterPrompt(originalPrompt) {
+  // Get current filter settings
+  const { wordFilterEnabled, profanityFilterEnabled } = getFilterSettings();
+  
+  // If both filters are disabled, return the original prompt unchanged
+  if (!wordFilterEnabled && !profanityFilterEnabled) {
+    return { 
+      filteredPrompt: originalPrompt, 
+      omittedWords: [], 
+      wasFiltered: false 
+    };
+  }
+  
+  // If word lists are empty and filters are enabled, return original as fallback
   if ((!approvedWords || approvedWords.length === 0) && 
-      (!profaneWords || profaneWords.length === 0)) {
+      (!profaneWords || profaneWords.length === 0) && 
+      (wordFilterEnabled || profanityFilterEnabled)) {
     return { 
       filteredPrompt: originalPrompt, 
       omittedWords: [], 
@@ -54,14 +69,14 @@ export function filterPrompt(originalPrompt) {
     // Skip empty words
     if (!cleanWord) return;
     
-    // Check if word is profane
-    if (profaneWords.includes(cleanWord.toLowerCase())) {
+    // Check if word is profane (if profanity filter is enabled)
+    if (profanityFilterEnabled && profaneWords.includes(cleanWord.toLowerCase())) {
       omittedWords.push(word);
       return;
     }
     
-    // Check if word is in approved list
-    if (approvedWords.includes(cleanWord.toLowerCase())) {
+    // Check if word is in approved list (if word filter is enabled)
+    if (!wordFilterEnabled || approvedWords.includes(cleanWord.toLowerCase())) {
       filteredWords.push(word); // Keep original form with punctuation
     } else {
       omittedWords.push(word);

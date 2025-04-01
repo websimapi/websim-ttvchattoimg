@@ -1,6 +1,7 @@
 import { MAX_MESSAGES, MAX_USER_HISTORY, MAX_GALLERY_IMAGES, SLIDESHOW_INTERVAL } from './config.js';
 import { showUserHistory, hideUserHistory, initUserHistory } from './user-history.js';
 import { initImageProcessor, filterPrompt, generateImage } from './image-processor.js';
+import { initFilterControls } from './filter-controls.js';
 
 // Store the TMI client globally
 let client = null;
@@ -39,6 +40,9 @@ initUserHistory(userHistories, galleryImages);
 
 // Initialize image processor
 initImageProcessor();
+
+// Initialize filter controls
+initFilterControls();
 
 // --- LLM/WebSim Capability Import ---
 // Make sure websim is available in the environment
